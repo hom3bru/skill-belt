@@ -57,7 +57,20 @@ def validate():
                 # Fix round after the 2026-10-28 blind comparison: proportionality budget, wording and defaults.
                 "tests/v0_2_fix_round_tests.py",
                 # Speed round: derived independent pairs and the short pattern-only seam.
-                "tests/speed_round_tests.py"]
+                "tests/speed_round_tests.py", "tests/video_evidence_tests.py", "references/video-to-ui.md",
+                "tests/licence_salvage_tests.py", "tests/licence_salvage_controls.py",
+                # 0.2.4: seam ledger, lawful-reuse reasons and the stitched-count dossier opening.
+                "tests/seam_ledger_tests.py",
+                # 0.3: capability map and 2-3 contrasting designs, with no default product shape.
+                "references/designs.md", "tests/designs_tests.py",
+                # 0.3.1: seam playbook, its standard-library helper and their tests and fixtures.
+                "references/seam-playbook.md", "scripts/seams.py", "tests/seam_playbook_tests.py",
+                "tests/fixtures/seams/js/src/index.ts", "tests/fixtures/seams/js-paths/tsconfig.json",
+                "tests/fixtures/seams/py/shop/cart.py",
+                # 0.3.2: requirement-to-test trace, acceptance profiles, unknowns, slices and inconclusive results.
+                "tests/trace_tests.py",
+                # 0.3.4: rules the documents stated that held only for one spelling or one record shape.
+                "tests/enforcement_tests.py"]
     errors = ["Missing " + x for x in required if not (ROOT / x).is_file()]
     for name, sha in SOURCE_HASHES.items():
         source = ROOT / "research" / name
@@ -78,6 +91,8 @@ def validate():
     front = (ROOT / "SKILL.md").read_text(encoding="utf-8")
     if not front.startswith("---\nname: frankenmine\n") or "\ndescription: " not in front.split("---", 2)[1]:
         errors.append("Invalid skill frontmatter")
+    if not re.search(r'^  version: "\d+\.\d+\.\d+"$', front, re.M):
+        errors.append("Missing package version")
     if len(front.splitlines()) > 500:
         errors.append("SKILL.md exceeds progressive-disclosure budget")
     return errors
@@ -98,7 +113,10 @@ def main():
         # Never overwrite an archive or install/register anything.
         args.output.parent.mkdir(parents=True, exist_ok=True)
         entries = {str(p.relative_to(ROOT).as_posix()): p.read_bytes() for p in files()}
-        manifest = {"format": "frankenmine-package-1", "scope": "Package integrity, not live-agent qualification",
+        version = re.search(r'^  version: "(\d+\.\d+\.\d+)"$',
+                            (ROOT / "SKILL.md").read_text(encoding="utf-8"), re.M).group(1)
+        manifest = {"format": "frankenmine-package-1", "version": version,
+                    "scope": "Package integrity, not live-agent qualification",
                     "files": [{"path": name, "bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}
                               for name, raw in entries.items()]}
         entries["MANIFEST.json"] = (json.dumps(manifest, indent=2) + "\n").encode()

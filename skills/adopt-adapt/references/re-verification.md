@@ -16,7 +16,7 @@ Use whenever a donor, a port, or a transfer plan makes a reverse-engineering, de
 
 **`verified: true` needs ≥1 assertion and ≥1 negative control.** A verifier that prints `verified: true` with zero result assertions, or reports a count from a fabricated record, verifies nothing.
 
-**Provenance on every RE claim:** `{tool, version, sha256 (64-hex of the tool executable or artifact), options, label}` with `label ∈ observed|derived|inferred`. Decompiler output is always `inferred`. Provider tags are provenance, not authority.
+**Provenance on every RE claim:** `{tool, version, sha256 (64-hex of the tool executable or artifact), options, label}` with `label ∈ observed|derived|inferred`. Decompiler output is always `inferred`. Schema-3 records state `decompiler` as true or false on every claim, and a missing or non-boolean value is refused; earlier schemas keep their contract. A tool's own confidence word is not this label: REA reports Ghidra pseudocode as `observed`, and the claim is still `inferred`. Provider tags are provenance, not authority.
 
 ## 2. Mechanisms worth borrowing
 Default legal posture: GREEN on own or synthetic fixtures; **methods-only** for commercial or unlicensed targets (borrow the method, never the target's assets or derived outputs); re-derive any donor's licence at its pin before copying code or text.

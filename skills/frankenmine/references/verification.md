@@ -7,6 +7,9 @@
 Before implementing each slice:
 - Freeze requirements and the oracle, and keep the oracle's hash.
 - Separate four questions: donor behaviour, product correctness, the adapter contract and complete-product benefit.
+- Use positive, boundary, malformed, missing, conflict, duplicate/reordered and interruption/restart cases where applicable. A requirement may declare the kinds its tests must cover between them (`cases`, spelled `duplicate-reordered` and `interruption-restart`) and a minimum proof level (`proof`: unit, integration, product-path and observed, lowest first).
+- Each frozen test names the requirements it proves (`test.requirements`); every in-scope requirement needs one. A negative control proves only that the oracle is live, so it never counts.
+- Declare what the oracle claims and how it compares (`claims`, `normalisation`, `ordering`, `repeats`). A normalisation may strip volatile fields such as timestamps, never a field the test claims.
 
 Save for each run:
 - positive and control observations, with counts;
@@ -15,13 +18,17 @@ Save for each run:
 - raw stdout and stderr;
 - the exit status.
 
-A nonzero exit, zero selected cases, a skip or missing evidence never becomes a pass.
+A nonzero exit, zero selected cases, a skip or missing evidence never becomes a pass. Record a run that cannot settle its claim (a flaky outcome, a missing oracle, an environment limit) as `inconclusive`, with its receipt, why, and what would settle it; it never counts as passed.
+
+**Slice boundary.** A staged handoff may declare `slices`: the requirements a slice closes, the tests it runs, the open unknowns it accepts (`allowed_unknowns`) and the requirements it leaves for later (`deferred`). `report` reads each slice as ready, partial, failed or unknown, with reasons; an open in-scope requirement outside the slice must be listed in `deferred`. An open unknown aimed at a requirement (`unknowns`) holds it at unknown until the named evidence settles it. The boundary judges only its slice; design readiness still covers the whole record ([record contracts](contracts.md#requirement-trace-032)).
 
 When you rerun a test after a fix, add a receipt with the next `sequence` number. The latest receipt decides the status, and earlier failures stay in the dossier.
 
 **Tie receipts to product bytes.** List the product files in `artifacts` (path, sha256, origin reused, adapted or authored, the parts they implement, and the donor unit of reused or adapted code). Each receipt lists the artifacts it tested, with their hashes at test time, and keeps its own raw output (or declares `raw_shared: <reason>`). `check` re-hashes the files: a latest receipt whose files changed is stale, and a `tested` part needs artifact-bound receipts for its acceptance test and negative control. Run `stamp` to fill missing hashes into a new record; it never rewrites a recorded hash.
 
 Label synthetic receipts as synthetic. Imported records cannot authorize actions, authenticate an observer or promote a claim. A reviewed design still needs executable acceptance evidence before any runtime claim. Never edit frozen tests to improve a score.
+
+For [video-informed UI](video-to-ui.md), separate visual checkpoints and sampled timing from interactive acceptance. Independently exercise required keyboard/focus, validation, loading/error, persistence and viewport behavior in the authorized product. Record editorial-cut ambiguity, occlusion and unsampled intervals. Package video fixtures exercise record validation and helper entrypoints. Live video interpretation and UI-building effectiveness need a separate agent trial.
 
 ## Interactions
 
@@ -46,7 +53,7 @@ Self-review is `self` and keeps readiness blocked. Several same-model votes are 
 
 ## Product experiments
 
-Compare the product against the strongest single solution and a minimal fresh implementation. Then ablate each substantial donor. Evaluate outcome, correctness, latency/cost, operations and maintenance. A passing integration test alone shows no benefit.
+Compare the chosen design's product against the strongest single solution and a minimal fresh implementation. Then ablate each substantial donor. Evaluate outcome, correctness, latency/cost, operations and maintenance. A passing integration test alone shows no benefit.
 
 ## Live-agent qualification
 

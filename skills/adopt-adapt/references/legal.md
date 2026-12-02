@@ -12,8 +12,8 @@ Each run emits `ledger.legal`: flag, route, ladder and cited sources. Each sourc
 |---|---|---|
 | **GREEN** | License + ToS + anti-circumvention support the route with primary cites; hard lines clear. **GREEN(idea-only)**: idea-only reuse from a public source with no terms restriction and no patent signal | Allowed |
 | **YELLOW** | Defensible route exists only with conditions (idea-only with an open terms or patent question, subset, API, permission, clean-room, counsel) | Only ADAPT-with-prerequisite naming the condition |
-| **RED** | Hard line; code or text reuse from a source with no licence; or ladder exhausted without a lawful rung | **Blocks** transfer plan |
-| **UNKNOWN** | Decisive fact missing (a licence that exists but is unclear, unread terms on an access path that required assent, unclear TPM, blocked CFR fetch) | **Blocks** until resolved. Only an unclear licence can be waived: the owner's recorded `waiver` makes it YELLOW |
+| **RED** | Hard line; code or text reuse from a source with no licence; or ladder exhausted without a lawful rung | **Blocks** the assessed reuse route; assess independent build separately |
+| **UNKNOWN** | Decisive fact missing (a licence that exists but is unclear, unread terms on an access path that required assent, unclear TPM, blocked CFR fetch) | **Blocks** the assessed reuse route until resolved; assess independent build separately. Only an unclear licence can be waived: the owner's recorded `waiver` makes it YELLOW |
 
 ## Hard lines (never ladder around)
 1. Circumvent a TPM/DRM **without** §1201(f), §1201(j), or a matching **current** triennial class (17 U.S.C. § 1201 — https://www.law.cornell.edu/uscode/text/17/1201 , fetched 2026-10-09).
@@ -26,7 +26,7 @@ Each run emits `ledger.legal`: flag, route, ladder and cited sources. Each sourc
 ## Persistence ladder (try in order; record `route`)
 Idea-only transfers start at rung 2: nothing is copied, so searching for a permissive alternative donor (rung 1) adds nothing. Code or text reuse climbs from rung 1.
 1. **Permissive alternative donor** (MIT/Apache/BSD).
-2. **Idea-only** from public docs/papers/talks (Sega; Oracle; SAS — ideas/function ≠ expression). Run the **patent-signal check** first; it reads the material you hold, not a patent database, for patent notices, "patented"/"patent pending", a PATENTS or NOTICE grant, or the mechanism being the donor's advertised invention. In what you read, nothing found is `none`; `unknown` means a file that could carry one went unread. Record `patent_signal` (none/hit/unknown) and `terms_restriction` (none/present/unknown). A public page read without assent (no login, clickwrap or paywall) is `terms_restriction: none`; read terms only where access required accepting them, and terms that do not restrict use of ideas are also `none`. Both `none` on a public source → GREEN(idea-only); a patent hit → YELLOW plus counsel before implementation (`escalate_to_lawyer: true`); anything else → YELLOW. An idea taken from unlicensed source code transfers as a behaviour-level contract, never its structure or sequence. Public patents are idea OSINT only, never freedom-to-operate.
+2. **Idea-only** from public docs/papers/talks (Sega; Oracle; SAS — ideas/function ≠ expression). Run the **patent-signal check** first; it reads the material you hold, not a patent database, for patent notices, "patented"/"patent pending", a PATENTS or NOTICE grant, or the mechanism being the donor's advertised invention. In what you read, nothing found is `none`; `unknown` means a file that could carry one went unread. A no-patent-grant clause alone is neither `hit` nor `unknown`; actual notices and unread files still decide. Record `patent_signal` (none/hit/unknown) and `terms_restriction` (none/present/unknown). A public page read without assent (no login, clickwrap or paywall) is `terms_restriction: none`; read terms only where access required accepting them, and terms that do not restrict use of ideas are also `none`. Both `none` on a public source → GREEN(idea-only); a patent hit → YELLOW plus counsel before implementation (`escalate_to_lawyer: true`); anything else → YELLOW. An idea taken from unlicensed source code transfers as a behaviour-level contract, never its structure or sequence. Public patents are idea OSINT only, never freedom-to-operate.
 3. **License-compatible subset** (SPDX per file).
 4. **Documented public APIs / official SDKs**.
 5. **Ask author / buy license**.
@@ -34,7 +34,7 @@ Idea-only transfers start at rung 2: nothing is copied, so searching for a permi
 7. **Statutory interoperability** only with counsel: §1201(f); EU Software Dir. Art. 6 / UK CDPA s.50B (https://www.legislation.gov.uk/ukpga/1988/48/section/50B , fetched 2026-10-09 — contract override void).
 8. **DISCARD**.
 
-**Patent signal on every reuse route.** Record `patent_signal` on every route that reuses anything (every route except `discard`), not only idea-only: MIT and BSD carry no patent grant, and Apache-2.0 or GPL-3.0 grants cover only contributors' own patents. GREEN needs `none`; a hit is YELLOW plus counsel.
+**Patent signal on every reuse route.** Every route except `discard` records `patent_signal`. A no-patent-grant clause (CC0, MIT, BSD) is not itself a signal; actual notices and unread files still decide `hit`/`unknown`. Apache-2.0/GPL-3.0 grants cover only contributors' patents. GREEN requires `none`; a hit requires YELLOW plus counsel.
 
 ## Decision tree
 ```
@@ -91,4 +91,7 @@ parts[{id, part, flag, route, basis, patent_signal?, terms_restriction?, waiver?
 `aa.py validate` enforces these fields as [records](records.md) lists them; a `hard_line_hit` makes the donor and every part RED.
 
 ## Whole-tool flag versus a transferred part
-`flag` is the whole-tool flag. When a clean part is transferred from a donor whose whole-tool flag is RED or UNKNOWN, record that part in `parts[]` with its own flag, rung and basis, name it in the decision's `legal_part`, and keep the whole tool DISCARD. The transferred part's flag then gates the transfer exactly as the table above. Flags recorded for specific donors in earlier reviews are history (`historical-findings.md` section A where an edition ships it); always re-derive the flag at the pinned revision.
+`flag` gates the whole tool. RED/UNKNOWN keeps it DISCARD (tool only); a clean transfer needs `parts[]` with its own flag, rung and basis, named by `decision.legal_part`. Re-derive flags at the pinned revision; historical donor flags are never authority.
+
+
+Every RED/UNKNOWN row needs an independent-build companion or named blocker: [fields and migration](legal-build-own.md).

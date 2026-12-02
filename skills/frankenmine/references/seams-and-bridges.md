@@ -11,7 +11,7 @@ A seam is qualified only once its contract can be stated independently of the do
 - test and workflow;
 - runtime and co-change, when authorized.
 
-Label each edge static, observed or inferred, and record its revision, the tool and version, and any missing edges. Link the seam to its evidence (`seam.evidence`). An `inspect-python` graph can support a source citation but cannot replace it.
+Label each edge static, observed or inferred, and record its revision, the tool and version, and any missing edges. Link the seam to its evidence (`seam.evidence`). An `inspect-python` or `inspect-js` graph, or a `seam-report` cut vector, can support a source citation but cannot replace it. The method for finding, ranking, stitching, joining and updating seams is the [seam playbook](seam-playbook.md).
 
 **Inventory for each seam:**
 - exports and consumers;
@@ -31,7 +31,7 @@ Keep alternative seam locations and their raw tradeoffs. A low graph cut is only
 
 ## Route decisions
 
-Prefer an in-process modular monolith. Add a process, service, database or orchestration layer only for evidenced isolation, runtime or scaling needs.
+No product shape is the default; [designs](designs.md) compares 2-3. Within the chosen product shape, prefer in-process routes. Add a process, service, database or orchestration layer only for evidenced isolation, runtime or scaling needs.
 
 | Route | When useful | Required extra contract |
 | --- | --- | --- |
@@ -48,6 +48,18 @@ Prefer an in-process modular monolith. Add a process, service, database or orche
 The helper enforces the process and rpc protocol rows and, for every route, the rights that route needs. Review alone checks the other extra contracts.
 
 **Rights by route.** Dependency, narrow-port, ffi, process, rpc, wasm and reimplementation from code keep donor code in the product: they need rights route licensed-reuse or permission, and source-available or proprietary code needs permission. Idea-only rights allow only pattern-only or reimplementation from the idea. On a code-keeping route, list each retained dependency as `{name, pin, category, disposition}` (retain, replace, bridge, exclude or unresolved), or write `none: <reason>`. A licence scanner's saved output (ScanCode, ORT, Syft) can be cited as `license-scan` evidence; it is detection, not a legal ruling.
+
+**Lawful code kept as an idea.** The pattern-only row is the lightest contract, not the default. Under licensed-reuse or permission rights, a pattern-only or idea route needs a concrete reason for stitching no donor code: an incompatibility (semantics, closure, runtime, cost or maintenance), no open need for it, or another part already covering it. A source need not contribute any part. Domain or purpose mismatch alone is refused. A code seam qualified in an earlier revision stays in the [seam ledger](contracts.md#seam-ledger-024).
+
+## Licence salvage
+
+Restrictive or missing licences never silently drop salvage. A candidate rejected or deferred for licence alone must carry a companion idea-only reimplementation part or an explicit independent implementation plan with its own acceptance and negative-control tests, or name a patent, terms, trademark or hard-line blocker and the affected unit. A pattern-only lesson alone does not satisfy this rule; a pattern-only route must explicitly plan the independent implementation. Report **build our own** versus **reuse** plainly.
+
+Independent reimplementation means no copied code, text, weights or assets, including translations or re-typed material. Derive requirements and write our own tests independently of donor behavior. Reading code is not clean-room separation: an agent exposed to source must report that exposure and must not call itself clean-room. If actual clean-room separation is required, use an unexposed implementer and a reviewed, lawful behavior specification; otherwise describe the work as independent reimplementation with source exposure.
+
+Copyright restrictions on copying do not automatically prohibit learning an idea, and do not clear patents, access or use terms, trademarks, confidentiality or the user's hard lines. Record the specific restriction and reopening evidence when those prevent a build-own route. Do not invent a blocker to avoid evaluating salvage. This is an option to evaluate, not automatic permission to implement or select it. Selected reuse retains every existing per-unit rights, dependency, evidence and permission check; code-derived reimplementation still requires code-reuse rights.
+
+Full and lite accounting, including the optional typed field and exclusion table, is specified in [record contracts](contracts.md#licence-salvage-023). Validators check declarations, references and files; they cannot certify legal clearance, independent authorship, truthful exposure declarations or clean-room separation.
 
 ## Semantic deltas
 
@@ -85,7 +97,7 @@ Cancellation does not imply rollback.
 
 ## Implemented capability matrix
 
-| Capability | v0.2 |
+| Capability | 0.3.1 |
 | --- | --- |
 | Manual source-led discovery and new-product synthesis | Skill workflow; not agent-qualified |
 | JSON contract/reference/rights/ownership checking | Implemented standard-library helper, including rights by route, retained dependencies and receipt-to-artifact hashes |
@@ -93,8 +105,11 @@ Cancellation does not imply rollback.
 | Authoring aids | `stamp` (missing hashes into a new record or lite dossier), `scaffold` and `scaffold-lite` (blocking stubs), `review-packet` |
 | Licence scanning | Not bundled; saved scanner output is accepted as `license-scan` evidence |
 | Python AST import/call inventory | Static inventory with imported names; no import or execution; citable as `static-graph` |
+| JS/TS import graph | `inspect-js`: heuristic lexer-lite scan of imports, re-exports, `require` and `import()`, with relative and tsconfig `paths` resolution and reasons for every unresolved specifier; no types, call sites or symbol identity; citable as `static-graph` |
+| Seam cut vectors | `seam-report`: closure, dependents, boundary names, SCC, Ca/Ce, effects, reachability and test reach per unit, a Pareto view and no combined score; citable as `static-graph` |
+| Stitched-file provenance | `provenance-lint`: SPDX and donor-pin headers checked against a pin manifest with hashes; not a licence ruling |
 | Complete Python closure or semantic slicing | Unavailable; inspect unresolved behavior manually |
-| TS/JS graph or types | Manual; no bundled engine |
+| TS/JS types and symbol resolution | Manual, or an optional tool after install approval ([seam playbook](seam-playbook.md#optional-tools)) |
 | Joern/CodeQL/tree-sitter/co-change adapters | Future candidates; not installed |
 | Automatic translation, FFI/WASM generation | Unavailable |
 | Runtime/semantic equivalence verification | Requires a user-authorized independent harness |

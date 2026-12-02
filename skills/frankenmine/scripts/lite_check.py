@@ -40,6 +40,72 @@ NOT_CHECKED = [
     "pin authenticity (pins are syntax-checked only)"]
 
 
+START = re.compile(r"(" + "|".join(fm.START_KINDS) + r")\s*:\s*(\S.*)", re.I | re.S)
+COUNTS = re.compile(r"\s*(\d+)\s*/\s*(\d+)\s*")
+DESIGNS_NOT_CHECKED = "rights and routes of parts in designs not chosen (lite lists only the chosen design's parts)"
+
+
+def design_problems(named, rows_of, bullets, donors, parts, at, problems):
+    """Optional 0.3 Designs table: 2-3 contrasting designs (or one with a reason), the chosen one carrying the parts."""
+    if "designs" not in named:
+        return
+    designs = rows_of("designs", required=False)
+    if not 1 <= len(designs) <= 3:
+        problems.append("designs table: record one to three designs (found " + str(len(designs)) + ")")
+    starts, by_id = {}, {}
+    for index, row in designs:
+        ident = row["Design"]
+        by_id[ident] = (index, row)
+        start = row.get("Starting point", "").strip()
+        match = START.fullmatch(start)
+        if not match:
+            at(index, "design " + ident + " starting point must read '<kind>: <detail>' with kind " +
+               ", ".join(fm.START_KINDS))
+        else:
+            if match.group(1).casefold() == "anchor-donor":
+                anchor = match.group(2).split()[0].strip(",;")
+                if anchor not in donors:
+                    at(index, "design " + ident + " anchor-donor starting point names unknown donor " + anchor)
+            key = fm.norm_name(start)
+            if key in starts:
+                at(index, "designs " + starts[key] + " and " + ident + " start from the same point")
+            starts.setdefault(key, ident)
+        if row.get("Scope", "").casefold() not in ("narrow", "medium", "broad"):
+            at(index, "design " + ident + " scope must be narrow, medium or broad")
+        if not COUNTS.fullmatch(row.get("Stitched / borrowed", "")):
+            at(index, "design " + ident + " 'Stitched / borrowed' must read 'N / M'")
+    chosen = (re.split(r"[\s,;]", bullets.get("chosen design", "").strip(), maxsplit=1) or [""])[0]
+    if not chosen:
+        problems.append("designs table: name the recommended design in a 'Chosen design' bullet")
+    elif chosen not in by_id:
+        problems.append("chosen design " + chosen + " is not a row of the designs table")
+    else:
+        # The chosen design is the selected collection: its parts are exactly the parts table, plus new code.
+        index, row = by_id[chosen]
+        listed = ids(row.get("Parts", ""))
+        for ref in listed:
+            prefix = next((p for p in ("new:", "existing:") if ref.casefold().startswith(p)), None)
+            if not (prefix and not fm.text_issue(ref[len(prefix):] or "?")) and ref not in parts:
+                at(index, "chosen design " + chosen + " names unknown part " + ref)
+        for ident in sorted(set(parts) - set(listed)):
+            at(index, "chosen design " + chosen + " omits part " + ident + "; the chosen design's parts are the parts "
+               "table")
+        match = COUNTS.fullmatch(row.get("Stitched / borrowed", ""))
+        known = [parts[p] for p in listed if p in parts]
+        stitched = sum(1 for p in known if p["code"])
+        if match and (int(match.group(1)), int(match.group(2))) != (stitched, len(known) - stitched):
+            at(index, "chosen design " + chosen + " counts " + match.group(1) + " / " + match.group(2) + " but its "
+               "parts stitch " + str(stitched) + " and borrow " + str(len(known) - stitched))
+    if len(designs) == 1 and fm.text_issue(bullets.get("one design reason", "") or "?"):
+        problems.append("designs table: one design needs a 'One design reason' bullet (the user asked for one, or only "
+                        "one viable design)")
+    scopes = {row.get("Scope", "").casefold() for _, row in designs}
+    if len(designs) >= 2 and not ("narrow" in scopes and scopes - {"narrow"}) and fm.text_issue(
+            bullets.get("same scope reason", "") or "?"):
+        problems.append("designs table: include a narrow-and-deep design and a broader one, or add a 'Same scope "
+                        "reason' bullet")
+
+
 def cells(line):
     body = line.strip()
     body = body[1:] if body.startswith("|") else body
@@ -70,7 +136,8 @@ def table_name(header):
     if first == "test":
         return "receipts" if len(header) > 1 and header[1].casefold() == "result" else "tests"
     return {"req": "requirements", "donor": "donors", "evidence": "evidence", "lesson": "lessons", "option": "options",
-            "part": "parts", "dependency": "dependencies", "pair": "pairs", "reviewer": "review"}.get(first)
+            "part": "parts", "dependency": "dependencies", "pair": "pairs", "reviewer": "review",
+            "excluded candidate": "excluded", "prior seam": "prior_seams", "design": "designs"}.get(first)
 
 
 def is_none(text):
@@ -137,6 +204,12 @@ def check_lite(path):
     evidence = {r["Evidence"]: (i, r) for i, r in rows_of("evidence")}
     snapshots = {r.get("Snapshot file", "").strip("`") for _, r in evidence.values()} - {""}
     folders = {s.rsplit("/", 1)[0] for s in snapshots if "/" in s}
+    snapshot_keys = {fm.same_path_key(s) for s in snapshots}
+    folder_keys = tuple(fm.same_path_key(s) + os.sep for s in folders) or ("\0",)
+
+    def donor_path(value):
+        """True when a cited file is a donor snapshot or sits in a snapshot folder, however its path is written."""
+        return bool(value) and (fm.same_path_key(value) in snapshot_keys or fm.same_path_key(value).startswith(folder_keys))
     for ident, (index, row) in evidence.items():
         donor = donors.get(row.get("Donor"))
         if donor is None:
@@ -221,6 +294,37 @@ def check_lite(path):
         parts[ident] = dict(index=index, kind=kind, code=code, basis=basis, touches=touches)
     if "other seam dimensions" not in bullets:
         problems.append("missing 'Other seam dimensions' declaration")
+    # Optional continuation ledger: every code seam a prior revision recorded keeps a disposition here.
+    for index, row in rows_of("prior_seams", required=False):
+        ident = row["Prior seam"]
+        route = " ".join(row.get("Prior route", "").casefold().split())
+        kind = next((r for r in ROUTES if route.startswith(r)), None)
+        if kind not in LITE_CODE_ROUTES + ("process", "rpc") and not (kind == "reimplementation" and "from code" in route):
+            at(index, "prior seam " + ident + ": prior route must be a code route (dependency, narrow-port, ffi, wasm, "
+               "process, rpc or reimplementation from code)")
+        match = re.fullmatch(r"(stitched|borrowed|rejected|deferred)(?::\s*(\S+))?",
+                             row.get("Current disposition", "").strip(), re.I)
+        if not match:
+            at(index, "prior seam " + ident + ": disposition must be stitched: <part>, borrowed: <part>, rejected or "
+               "deferred")
+            continue
+        disposition, part_id = match.group(1).casefold(), match.group(2) or ""
+        if disposition in ("stitched", "borrowed"):
+            part = parts.get(part_id)
+            if part is None:
+                at(index, "prior seam " + ident + " names unknown part " + (part_id or "(none)"))
+                continue
+            if disposition == "stitched" and not part["code"]:
+                at(index, "prior seam " + ident + ": part " + part_id + " is not on a code route; write borrowed: " +
+                   part_id + " with a concrete reason")
+            elif disposition == "borrowed" and part["code"]:
+                at(index, "prior seam " + ident + ": part " + part_id + " keeps donor code; write stitched: " + part_id)
+            if disposition == "stitched":
+                continue
+        issue = fm.declined_reason_issue(row.get("Reason", ""))
+        if issue:
+            at(index, "prior seam " + ident + " is " + disposition + ": " + issue)
+    design_problems(named, rows_of, bullets, donors, parts, at, problems)
     sharing = {}
     for ident, part in parts.items():
         for key in part["touches"]:
@@ -277,6 +381,41 @@ def check_lite(path):
                 at(index, category + " dependency needs the part's basis to be permission")
 
     tests = {r["Test"]: (i, r) for i, r in rows_of("tests")}
+    # Excluded candidates are options, not selected parts: they must not manufacture coverage or reuse.
+    tests_by_id = {ident: dict(purpose=row.get("Purpose", "").casefold(), frozen=True, status="not-run")
+                   for ident, (_, row) in tests.items()}
+    accounted, excluded_ids = set(), set()
+    for index, row in rows_of("excluded", required=False):
+        ident, donor_id = row["Excluded candidate"], row.get("Donor", "")
+        if ident in excluded_ids or ident in parts:
+            at(index, "duplicate excluded candidate " + ident)
+        excluded_ids.add(ident)
+        donor = donors.get(donor_id)
+        if not donor:
+            at(index, "excluded candidate names unknown donor " + donor_id)
+            continue
+        accounted.add(donor_id)
+        if row.get("Phase", "").casefold() not in ("rejected", "deferred"):
+            at(index, "excluded candidate phase must be rejected or deferred")
+        reason = row.get("Reason", "").casefold()
+        if reason not in ("licence-only", "license-only", "other"):
+            at(index, "excluded candidate reason must be licence-only, license-only or other")
+        drow = donor[1]
+        category = drow.get("Licence category", "").casefold()
+        restricted = category in ("unknown", "source-available", "proprietary")
+        required = restricted or fm.licence_exclusion({}, reason + " " + drow.get("Status, scope and blind spots", ""))
+        route = row.get("Route", "").casefold()
+        if required or not is_none(route):
+            detail = row.get("Implementation plan or blocker detail", "")
+            salvage = (dict(route=route, blocker=row.get("Blocker", "").casefold(), detail=detail)
+                       if route == "blocked" else dict(route=route, implementation_plan=detail,
+                           acceptance=row.get("Acceptance", ""), negative_control=row.get("Negative control", "")))
+            for problem in fm.salvage_errors(salvage, tests_by_id):
+                at(index, "excluded candidate " + ident + ": " + problem)
+    for ident, (index, row) in donors.items():
+        status = re.split(r"[\s:]", row.get("Status, scope and blind spots", "").casefold(), maxsplit=1)[0]
+        if status in ("blocked", "rejected", "deferred") and ident not in accounted:
+            at(index, "donor " + ident + " needs an excluded candidate row; account for build-own salvage")
     for ident, part in parts.items():
         purposes = {r.get("Purpose", "").casefold() for _, r in tests.values() if r.get("Part") == ident}
         if not purposes & {"product", "adapter", "integration"}:
@@ -285,7 +424,7 @@ def check_lite(path):
             problems.append("part " + ident + " needs a negative control")
     for ident, (index, row) in tests.items():
         oracle = row.get("Oracle file", "").strip("`")
-        if oracle in snapshots or any(oracle.startswith(f + "/") for f in folders):
+        if donor_path(oracle):
             at(index, "oracle " + oracle + " is a donor snapshot or sits in a donor snapshot folder")
 
     if len(parts) >= 2:
@@ -348,7 +487,7 @@ def check_lite(path):
                 at(index, "each receipt needs its own raw output")
             raw_seen.add(row.get("Raw output"))
             product = row.get("Product file", "").strip("`")
-            if product in snapshots or any(product.startswith(f + "/") for f in folders):
+            if donor_path(product):
                 at(index, "product file " + product + " is a donor snapshot")
         missing = sorted(set(tests) - {r.get("Test") for _, r in receipts})
         if state == "tested" and missing:
@@ -361,7 +500,8 @@ def check_lite(path):
         if match.group(1) == " ":
             at(index, "unticked readiness item: " + match.group(2)[:90])
     status = "escalate-to-full" if escalate else "lite-complete" if not problems else "lite-incomplete"
-    return dict(status=status, path=str(path), escalate=escalate, problems=problems, not_checked=NOT_CHECKED,
+    not_checked = NOT_CHECKED + ([DESIGNS_NOT_CHECKED] if "designs" in named else [])
+    return dict(status=status, path=str(path), escalate=escalate, problems=problems, not_checked=not_checked,
                 scope="lite structure, file hashes and key cross-checks; not package-schema validation, design "
                       "readiness or semantic proof")
 

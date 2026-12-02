@@ -24,7 +24,7 @@ OLD = "e" + "stack"
 RETIRED = re.compile(rf"(?<![A-Za-z0-9]){OLD}", re.IGNORECASE)
 DOUBLED = re.compile("w" + "w" + "e" + "stack", re.IGNORECASE)  # what a naive replace of OLD with westack produces
 
-# Keep rule 6: directories that exist on disk under their old names (the build copies kept in the RSS Radar data folder).
+# Keep rule 6: directories that exist on disk under their old names (historical build-copy directories).
 REAL_PATHS = re.compile(rf"\.data/(?:{OLD}-frankenmine-2026-10-26/{OLD}|{OLD}-build-2026-10-26/{OLD}|frankenmine-{OLD}-2026-10-26/frankenmine)")
 
 # (path relative to its root, text that may stay or None for any, keep rule, reason)

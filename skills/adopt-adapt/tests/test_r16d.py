@@ -303,6 +303,7 @@ class LegalTests(Case):
         self.decision["legal_part"] = "p1"
         self.assertRejected("hard line")
         self.legal["hard_line_hit"] = False
+        self.legal["build_own"] = {"legal_part": "p1", "behavior": "Original stable-ID retry.", "own_tests": "New timeout test with broken stable-ID control.", "no_copy": True}
         self.assertValid()
 
     def test_patent_signal_on_every_reuse_route(self):
@@ -330,6 +331,8 @@ class LegalTests(Case):
         self.legal["flag"] = "UNKNOWN"
         self.assertRejected("RED/UNKNOWN")
         self.legal["waiver"] = {"by": "owner", "covers": "licence", "text": "I accept the unclear licence for an idea-level port.", "date": "2026-10-28"}
+        self.legal["parts"] = [self.part()]
+        self.legal["build_own"] = {"legal_part": "p1", "behavior": "Original stable-ID retry.", "own_tests": "New timeout test with broken stable-ID control.", "no_copy": True}
         self.assertValid()  # ADAPT-with-prerequisite under the effective YELLOW
         self.decision["result"] = "ADAPT"
         self.assertRejected("YELLOW")

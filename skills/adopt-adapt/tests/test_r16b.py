@@ -205,6 +205,7 @@ class IdeaOnlyLegalTests(Case):
                           parts=[{"id": "p1", "part": "documented idea", "flag": "GREEN", "route": "idea-only", "basis": "ideas only"}])
         self.decision["legal_part"] = "p1"
         self.assertIn("patent_signal", self.errors())
+        self.legal["build_own"] = {"legal_part": "p1", "behavior": "Original stable-ID retry.", "own_tests": "New timeout test with broken stable-ID control.", "no_copy": True}
         self.legal["parts"][0].update(patent_signal="none", terms_restriction="none")
         self.assertEqual(aa.validate(self.record, self.run), [])
 

@@ -1,3 +1,23 @@
+# adopt-adapt 3.0.0-grok-draft.r24.7 — explicit verdict proof
+
+ALREADY-COVERED requires cited normal activation and the exact recipient mechanism at the verdict. Missing proof means INCONCLUSIVE unless independent grounds justify DISCARD. The no-patent-grant clarification covers idea-only and reuse routes; RED/UNKNOWN blocked parts receive no transfer plan or test, while YELLOW transfer contracts remain available. The development baseline key and wording controls were corrected. Saved-answer checks establish instruction boundaries, not fresh model runs or native activation. Formal behavioral and multi-host qualification remain incomplete.
+
+# adopt-adapt 3.0.0-grok-draft.r24.6 — rights and patent wording
+
+Rights-blocked parts name only what would unblock them. A licence clause merely withholding patent rights is not itself a patent signal; actual notices and unread files determine hit or unknown. Development comparisons were forced-load runs on synthetic cases. Entry and route word ceilings were raised by the measured approved amounts; no general effectiveness claim follows.
+
+# adopt-adapt 3.0.0-grok-draft.r24.5 — checker enforcement
+
+Adds explicit decompiler provenance, normalized source-kind checks, campaign scope validation, stricter hook caps/matchers/IDs, concrete risk citations, malformed-input diagnostics, quantitative-claim measurement coverage and bounded Git timeout retry. Hook file hashes are still compared as declarations rather than read from captured files. Local checker tests do not establish host enforcement.
+
+# adopt-adapt 3.0.0-grok-draft.r24.4 — independent original-build option
+
+RED/UNKNOWN rows preserve a separately gated original-build companion or a named noncopyright blocker before rejection. Reuse rights stay gated; independent tests and broken controls remain required. No donor code, text, weights or assets are copied.
+
+# adopt-adapt 3.0.0-grok-draft.r24.3 — video evidence intake
+
+Optional video-to-UI guidance binds clip/frame hashes, timestamps/timebase, transforms, observation kind and rights to bounded visible evidence. Recorded sequence and inferred interactive flow remain separate. Synthetic instruction/example controls establish structure, not UI reconstruction or live-agent qualification.
+
 # adopt-adapt 3.0.0-grok-draft.r24.2 — local publication preparation
 
 Merge the optional Palette log, relocate its section 8 pointer to the review record to meet word ceilings, and resolve personal values through the local user profile. Published text uses the user and configurable path placeholders. Privacy checks derive personal deny-list values locally and retain the forbidden private-repository guard for any owner. Approved word ceilings remain fixed. Formal behavioral and multi-host qualification remains incomplete.

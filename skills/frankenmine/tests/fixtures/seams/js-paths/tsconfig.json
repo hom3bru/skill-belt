@@ -1,0 +1,10 @@
+{
+  // comments are allowed in tsconfig files
+  "compilerOptions": {
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["src/*"],
+      "@lib": ["src/lib/index.ts"], /* exact alias */
+    },
+  },
+}

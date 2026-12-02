@@ -16,7 +16,7 @@ from unittest import mock
 from test_aa import aa, fixture, SCRIPT
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "3.0.0-grok-draft.r24.2"
+VERSION = "3.0.0-grok-draft.r24.7"
 
 # What a run actually loads (fourth pass): SKILL.md, routing.md and the generated routing index
 # (`aa.py routing-index`), then only the chosen profile, the shared vocabulary that §0.7 makes normative and the
@@ -55,15 +55,19 @@ GATED_INTAKE_SKILL_DONOR_SET = (*GATED_SKILL_DONOR_SET, "references/source-intak
 # load records/gates, explicitly counted below. Receipts: coverage-measurement-gates/word-loads.json.
 # r22: multi-artifact/recipient ceilings include efficient-runs; single-pair routes may load less.
 # The entrypoint is unchanged in word count; route deltas preserve headroom (run-efficiency/word-loads.json).
-BUDGET_SKILL = 3325
-BUDGET_BOUNDED = 10991
-BUDGET_SKILL_DONOR = 16855
-BUDGET_INTAKE_BOUNDED = 11966
-BUDGET_INTAKE_SKILL_DONOR = 17830
-BUDGET_GATED_BOUNDED = 14925
-BUDGET_GATED_SKILL_DONOR = 18040
-BUDGET_GATED_INTAKE_BOUNDED = 15900
-BUDGET_GATED_INTAKE_SKILL_DONOR = 19015
+# r24.6 (owner approved 2026-11-21): two rules with no deletion to pay for them (a rights-blocked part names only
+# what unblocks it; a licence that grants no patent rights is not a patent signal) add 33 measured words to
+# SKILL.md (3,323 to 3,356) and 24 to references/legal.md. The entrypoint ceiling is the measured 3,356; every
+# route ceiling rises by the measured 57, keeping its prior headroom. Evidence: CHANGES.md r24.6.
+BUDGET_SKILL = 3356
+BUDGET_BOUNDED = 11048
+BUDGET_SKILL_DONOR = 16912
+BUDGET_INTAKE_BOUNDED = 12023
+BUDGET_INTAKE_SKILL_DONOR = 17887
+BUDGET_GATED_BOUNDED = 14982
+BUDGET_GATED_SKILL_DONOR = 18097
+BUDGET_GATED_INTAKE_BOUNDED = 15957
+BUDGET_GATED_INTAKE_SKILL_DONOR = 19072
 
 
 def loaded(files):
@@ -236,6 +240,18 @@ class DoubtParityTests(Case):
 
 
 class VerdictVocabularyTests(unittest.TestCase):
+    def test_already_covered_requires_both_wiring_citations_at_decision(self):
+        # Wording guard only: this cannot prove a model follows the rule.
+        text = read("SKILL.md").split("## 8. Decide and publish", 1)[1].split("## 9.", 1)[0]
+        definition = text.split("**ALREADY-COVERED**", 1)[1].split(" · ", 1)[0]
+        for required in ("recipient benefit WIRED", "normal activation", "exact mechanism"):
+            self.assertIn(required, definition)
+        branch = next(line for line in text.splitlines() if "-> ALREADY-COVERED" in line)
+        for required in ("normal activation and exact mechanism both cited",
+                         "missing either proof -> INCONCLUSIVE",
+                         "independent grounds justify DISCARD"):
+            self.assertIn(required, branch)
+
     def bold_tokens(self, prefix, text):
         line = next(x for x in text.splitlines() if x.startswith(prefix))
         return set(re.findall(r"\*\*([A-Z][A-Za-z-]+)\*\*", line))
@@ -258,6 +274,7 @@ class LegalPartTests(Case):
                                     parts=[{"id": "p1", "part": "documented stable request-ID idea", "flag": "GREEN",
                                             "route": "idea-only", "basis": "Idea only; no donor expression copied.",
                                             "patent_signal": "none", "terms_restriction": "none"}])
+        self.ledger["legal"]["build_own"] = {"legal_part": "p1", "behavior": "Original stable-ID retry.", "own_tests": "New timeout-after-acceptance test with disconnected-ID control.", "no_copy": True}
         self.decision["legal_part"] = "p1"
 
     def test_whole_tool_red_with_clean_part_transfer_is_recordable(self):
@@ -459,6 +476,45 @@ class ContextDietTests(unittest.TestCase):
 
 
 # MaginotScopeTests and test_historical_archive_is_non_default moved to test_private_profiles.py.
+
+
+class LegalWordingTests(unittest.TestCase):
+    @staticmethod
+    def missing_patent_boundaries(text):
+        idea = next(line for line in text.splitlines() if line.startswith("2. **Idea-only**"))
+        every = next(line for line in text.splitlines() if line.startswith("**Patent signal on every reuse route.**"))
+        return [phrase for passage, phrases in (
+            (idea, ("clause alone is neither `hit` nor `unknown`", "actual notices and unread files still decide")),
+            (every, ("Every route except `discard`", "is not itself a signal",
+                     "actual notices and unread files still decide `hit`/`unknown`")))
+                for phrase in phrases if phrase not in passage]
+
+    @staticmethod
+    def missing_blocked_route_boundaries(text):
+        publish = text.split("## 8.", 1)[1].split("## 9.", 1)[0]
+        return [phrase for phrase in (
+            "For RED/UNKNOWN blocked reuse", "no transfer plan or test for it",
+            "YELLOW retains its transfer contract", "lawful build-own companions retain original tests")
+                if phrase not in publish]
+
+    def test_patent_disclaimer_does_not_override_other_material_on_either_route(self):
+        self.assertEqual(self.missing_patent_boundaries(read("references/legal.md")), [])
+
+    def test_blocked_reuse_preserves_yellow_and_independent_build_contracts(self):
+        self.assertEqual(self.missing_blocked_route_boundaries(read("SKILL.md")), [])
+
+    def test_broken_copy_controls_detect_each_missing_boundary(self):
+        # These guards detect lost instructions, not semantic model compliance.
+        for relative, check in (("references/legal.md", self.missing_patent_boundaries),
+                                ("SKILL.md", self.missing_blocked_route_boundaries)):
+            text = read(relative)
+            phrases = ("clause alone is neither `hit` nor `unknown`",
+                       "is not itself a signal", "actual notices and unread files still decide `hit`/`unknown`") if relative.endswith("legal.md") else (
+                       "For RED/UNKNOWN blocked reuse", "no transfer plan or test for it",
+                       "YELLOW retains its transfer contract", "lawful build-own companions retain original tests")
+            for phrase in phrases:
+                with self.subTest(removed=phrase):
+                    self.assertTrue(check(text.replace(phrase, "[removed]")))
 
 
 class VersionTests(unittest.TestCase):

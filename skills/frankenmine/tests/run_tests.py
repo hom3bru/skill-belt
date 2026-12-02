@@ -4,10 +4,12 @@ import argparse
 import copy
 import importlib.util
 import json
+import os
 from pathlib import Path
 import platform
 import subprocess
 import sys
+import tempfile
 import traceback
 
 PACKAGE = Path(__file__).resolve().parents[1]
@@ -32,6 +34,10 @@ def main():
         parser.error("Tests require assertions; remove -O/PYTHONOPTIMIZE")
     out = args.output.resolve()
     out.mkdir(parents=True, exist_ok=False)
+    temp = out / "tmp"
+    temp.mkdir()
+    os.environ["TMP"] = os.environ["TEMP"] = str(temp)
+    tempfile.tempdir = str(temp)
     scratch = out / "disposable"
     scratch.mkdir()
     runroot = scratch / "run"
@@ -230,6 +236,20 @@ def main():
     fix_round_tests(test, scratch)
     from speed_round_tests import run_tests as speed_round_tests
     speed_round_tests(test, scratch)
+    from video_evidence_tests import run_tests as video_tests
+    video_tests(test, scratch)
+    from licence_salvage_tests import run_tests as licence_tests
+    licence_tests(test, scratch)
+    from seam_ledger_tests import run_tests as seam_tests
+    seam_tests(test, scratch)
+    from designs_tests import run_tests as designs_tests
+    designs_tests(test, scratch)
+    from seam_playbook_tests import run_tests as seam_playbook_tests
+    seam_playbook_tests(test, scratch)
+    from trace_tests import run_tests as trace_tests
+    trace_tests(test, scratch)
+    from enforcement_tests import run_tests as enforcement_tests
+    enforcement_tests(test, scratch)
 
     # Capture an honest worked output with executed slice/controls, self-review still blocked.
     worked = copy.deepcopy(authored)
@@ -276,7 +296,11 @@ def main():
             PACKAGE/"schemas/run-1.0.schema.json", PACKAGE/"tests/v0_2_tests.py",
             PACKAGE/"tests/v0_2_round2_tests.py", PACKAGE/"scripts/authoring.py", PACKAGE/"scripts/lite_check.py",
             PACKAGE/"tests/v0_2_lite_tests.py", PACKAGE/"tests/westack_rename_tests.py",
-            PACKAGE/"tests/v0_2_fix_round_tests.py", PACKAGE/"tests/speed_round_tests.py"]
+            PACKAGE/"tests/v0_2_fix_round_tests.py", PACKAGE/"tests/speed_round_tests.py",
+            PACKAGE/"tests/video_evidence_tests.py", PACKAGE/"tests/licence_salvage_tests.py",
+            PACKAGE/"tests/licence_salvage_controls.py", PACKAGE/"tests/seam_ledger_tests.py",
+            PACKAGE/"tests/designs_tests.py", PACKAGE/"tests/seam_playbook_tests.py", PACKAGE/"scripts/seams.py",
+            PACKAGE/"tests/trace_tests.py", PACKAGE/"tests/enforcement_tests.py"]
             if p.is_file()},
         tests=records, cli_commands=commands)
     fm.write_new(out / "results.json", fm.encode(result))

@@ -11,7 +11,7 @@ import frankenmine as fm
 
 HEX64 = re.compile(r"^[a-f0-9]{64}$")
 # Schema errors that `stamp` repairs: a missing or empty hash, or a missing evidence revision.
-STAMPABLE = re.compile(r"^\$\.(?:evidence|supporting_evidence|tests|receipts|artifacts|review)[^:]*"
+STAMPABLE = re.compile(r"^\$\.(?:evidence|supporting_evidence|tests|receipts|artifacts|review|prior_record)[^:]*"
                        r"(?:: missing (?:sha256|oracle_sha256|raw_sha256|revision)"
                        r"|\.(?:sha256|oracle_sha256|raw_sha256): pattern mismatch)$")
 SEAM_PROMPTS = {
@@ -76,6 +76,9 @@ def stamp(source, output):
             e["revision"] = donor["revision"]
             filled.append("evidence " + str(e.get("id")) + " revision")
         fill(e, "snapshot", "sha256", "evidence " + str(e.get("id")))
+        if e.get("type") == "video-frame" and isinstance(e.get("video"), dict):
+            for key in ("clip", "parent_frame"):
+                fill(e["video"].get(key), "snapshot", "sha256", "evidence " + str(e.get("id")) + " " + key)
     for e in items("supporting_evidence"):
         fill(e, "snapshot", "sha256", "supporting evidence " + str(e.get("id")))
     for t in items("tests"):
@@ -89,6 +92,7 @@ def stamp(source, output):
     review = run.get("review")
     if isinstance(review, dict):
         fill(review.get("report"), "path", "sha256", "review report")
+    fill(run.get("prior_record"), "path", "sha256", "prior record")
     fm.write_new(output, fm.encode(run))
     ok = not mismatches and not unreadable
     return dict(status="stamped" if ok else "stamped-with-findings", ok=ok, path=str(output), filled=filled,
@@ -188,6 +192,9 @@ def review_packet(source, output):
 
     for e in run["evidence"]:
         copy(e["snapshot"], "source evidence " + e["id"])
+        if e.get("type") == "video-frame":
+            for key in ("clip", "parent_frame"):
+                copy(e["video"][key]["snapshot"], "video " + key + " for " + e["id"])
     for e in run.get("supporting_evidence", []):
         if "snapshot" in e:
             copy(e["snapshot"], "supporting evidence " + e["id"])
@@ -195,12 +202,18 @@ def review_packet(source, output):
         copy(t["oracle"], "oracle for " + t["id"])
 
     brief = run["brief"]
+    # 0.3: the designs are shown by ID; which one the author recommends, and why, stays with the author.
+    # 0.3.1: with designs, the chosen design's parts are exactly the selected candidates, so which parts are selected
+    # is withheld too: every candidate is listed by ID without its phase.
+    withheld = list(WITHHELD) + (["the chosen design and its rationale", "which parts are selected"]
+                                 if "designs" in run else []) + (
+        ["capability-map choices and reasons"] if run.get("capability_map") else [])
     lines = ["# Design review packet: " + inert(run["id"]), "",
              "You are a fresh reviewer. Judge whether the evidence supports each proposed part, where a simpler "
              "alternative (the best existing solution or a minimal fresh build) wins, and which rights, seam or "
              "interaction claims are unsupported. Record each finding with a severity (Critical, Important or Minor) "
              "and the evidence for it, using REVIEW-TEMPLATE.md. Files are under files/ with their SHA-256.", "",
-             "The author's decision, rationale and readiness verdict are withheld on purpose: " + ", ".join(WITHHELD) +
+             "The author's decision, rationale and readiness verdict are withheld on purpose: " + ", ".join(withheld) +
              ".", "", "## Brief", "", "- Outcome: " + inert(brief["outcome"]), "- Users: " + inert(brief["users"]),
              "- Question: " + inert(brief.get("question", "not recorded")),
              "- Target language: " + inert(brief["target_language"])]
@@ -213,8 +226,8 @@ def review_packet(source, output):
               inert(d["scope"]) + "; blind spots: " + inert("; ".join(d["blind_spots"]) or "none recorded")
               for d in run["donors"]]
     lines += ["", "## Evidence", ""]
-    lines += ["- " + inert(e["id"]) + " [" + inert(e["kind"]) + "] donor " + inert(e["donor"]) + ", " + inert(e["path"]) +
-              " lines " + str(e["start_line"]) + "-" + str(e["end_line"]) + "; file files/" + inert(e["snapshot"]) +
+    lines += ["- " + inert(e["id"]) + " [" + inert(e["kind"]) + "] donor " + inert(e["donor"]) + ", " + inert(fm.evidence_location(e, line_separator="-")) +
+              "; file files/" + inert(e["snapshot"]) +
               "; " + inert(e["scope"]) + " (limits: " + inert(e["limitations"]) + ")" for e in run["evidence"]]
     for e in run.get("supporting_evidence", []):
         lines.append("- " + inert(e["id"]) + " [" + inert(e["kind"]) + "] " +
@@ -229,10 +242,14 @@ def review_packet(source, output):
               inert(x["problem"]) + " -> " + inert(x["mechanism"]) + "; invariant: " + inert(x["invariant"]) +
               "; need: " + inert(x["target_need"]) + "; evidence: " + inert(", ".join(x["evidence"])) +
               "; falsifier: " + inert(x["falsifier"]) for x in run["discoveries"]]
-    lines += ["", "## Proposed parts", ""]
-    for c in run["candidates"]:
-        if c["phase"] not in ("selected", "design-reviewed"):
-            continue
+    if "designs" in run:
+        lines += ["", "## Candidate parts", "", "Every recorded candidate, by ID; which of them the author selected "
+                  "is withheld.", ""]
+        parts = sorted(run["candidates"], key=lambda c: c["id"])
+    else:
+        lines += ["", "## Proposed parts", ""]
+        parts = [c for c in run["candidates"] if c["phase"] in ("selected", "design-reviewed")]
+    for c in parts:
         lines.append("- " + inert(c["id"]) + ": donor " + inert(c["donor"]) + " unit " + inert(c["unit"]) + " via " +
                      inert(c["route"]) + (" from " + inert(c["basis"]) if "basis" in c else "") + "; needs " +
                      inert(", ".join(fm.needs_of(c))) + "; touches " + inert(", ".join(c.get("touches", [])) or "none") +
@@ -256,6 +273,29 @@ def review_packet(source, output):
                      ("; dimensions " + inert(", ".join(d["name"] + " " + str(d["value"]) + " (" + d["direction"] +
                                                         " is better)" for d in a["dimensions"]))
                       if a.get("dimensions") else ""))
+    if "designs" in run:
+        routes = {c["id"]: c["route"] + (" from " + c["basis"] if "basis" in c else "") for c in run["candidates"]}
+        lines += ["", "## Candidate designs", "",
+                  "Listed by ID. Judge whether they are genuinely different: do at least two differ in mechanism, "
+                  "product shape or the owner of the main state or authority, or is one a slice of another (its "
+                  "candidate parts a subset of the other's in the same shape family)? Then judge where a lighter shape "
+                  "wins, and which you would choose and why.", ""]
+        for d in sorted(run["designs"], key=lambda d: d["id"]):
+            point, costs = d["starting_point"], d["costs"]
+            lines.append("- " + inert(d["id"]) + ": starts from " + inert(point["kind"]) +
+                         (" " + inert(point["donor"]) if "donor" in point else "") + " (" + inert(point["detail"]) +
+                         "); shape " + inert(d["shape"]) + " (family " +
+                         inert(d.get("shape_family", "not declared")) + "); scope " + inert(d["scope"]) + "; focus " +
+                         inert(d["focus"]) + "; leaves out " + inert("; ".join(d["leaves_out"])) + "; parts " +
+                         inert(", ".join(p + (" (" + routes[p] + ")" if p in routes else "") for p in d["parts"])) +
+                         "; costs: dependencies " + inert(costs["dependencies"]) + ", persistent state " +
+                         inert(costs["persistent_state"]) + ", processes " + inert(costs["processes"]) +
+                         ", maintenance " + inert(costs["maintenance"]) + "; strongest reason against: " +
+                         inert(d["reason_against"]) + "".join("; " + inert(x) for x in d.get("shape_changes", [])))
+    if run.get("capability_map"):
+        lines += ["", "## Capabilities across donors", ""]
+        lines += ["- " + inert(c["id"]) + " (" + inert(c["kind"]) + "): " + inert(c["capability"]) + "; providers " +
+                  inert("; ".join(p["donor"] + ": " + p["unit"] for p in c["providers"])) for c in run["capability_map"]]
     lines += ["", "## Frozen oracles", ""]
     lines += ["- " + inert(t["id"]) + " (" + inert(t["purpose"]) + "): " + inert(t["spec"]) + "; oracle files/" +
               inert(t["oracle"]) + " sha256 " + t["oracle_sha256"] for t in run["tests"]]
@@ -266,10 +306,14 @@ def review_packet(source, output):
         "Independence: <fresh-context-same-model | different-model | human>",
         "Packet: PACKET.md sha256 " + fm.digest(packet.encode("utf-8")), "",
         "Findings (one per line: severity Critical, Important or Minor; the claim; the evidence):", "- ", "",
-        "For each proposed part: does the evidence support it? Where does a simpler alternative win?", "- ", ""]))
+        "For each proposed part: does the evidence support it? Where does a simpler alternative win?", "- ", ""] + (
+        ["Are the designs genuinely different? For each pair, say whether they differ in mechanism, product shape or "
+         "the owner of the main state or authority, or whether one is a slice of another (its candidate parts a "
+         "subset of the other's in the same shape family). If they are slices, sketch the genuinely different design "
+         "the author missed.", "- ", ""] if "designs" in run else [])))
     fm.write_new(out / "packet.json", fm.encode(dict(
         format="frankenmine-review-packet-1", run_id=run["id"], source=str(source.resolve()), files=files,
-        withheld=list(WITHHELD), packet_sha256=fm.digest(packet.encode("utf-8")))))
+        withheld=withheld, packet_sha256=fm.digest(packet.encode("utf-8")))))
     return dict(status="review-packet", ok=True, path=str(out), files=len(files),
                 packet_sha256=fm.digest(packet.encode("utf-8")),
                 next="Give this folder to a fresh reviewer. Save its filled report inside the run root and cite it as "

@@ -1,6 +1,8 @@
 # Current and historical adopt-adapt verification
 
-The local release advances the edition to `3.0.0-grok-draft.r24.2` with Palette logging and a local-profile reference. Its current package and helper gates are recorded in the release receipts. Formal behavior and multi-host qualification remain incomplete. The r18 evidence below applies to the exact earlier bytes and host conditions it names.
+The current public edition derives from r24.7 at `406d214`. It adds scoped video evidence, independent build-own guidance and checker/wording enforcement. The earlier r24.2 and r18 results below remain historical: they do not qualify the current bytes. Local r24.7 preparation checks the public package and its authored helper suite; formal behavior, native activation and multi-host qualification remain incomplete.
+
+The historical r24.2 release advanced the edition to `3.0.0-grok-draft.r24.2` with Palette logging and a local-profile reference. Its package and helper gates were recorded in that release's receipts. Formal behavior and multi-host qualification remain incomplete. The r18 evidence below applies to the exact earlier bytes and host conditions it names.
 
 ## Historical r18 evidence
 

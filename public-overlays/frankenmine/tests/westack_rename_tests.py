@@ -44,6 +44,8 @@ KEEP = {
     ARCHIVE + "local-update-plan.json": (1, 3, "update plan receipt; hashes a file by its old name"),
     ARCHIVE + "local-update-result.json": (1, 3, "update result receipt; hashes a file by its old name"),
     ARCHIVE + "frankenmine-0.1.3.zip": (1, None, "binary archive of the 0.1.3 package; matches inside it are not counted"),
+    "repo:research/2026-11-06/licence-build-own/baseline.json": (1, 1, "test-result receipt; quotes this guard's own planted file name"),
+    "repo:research/2026-11-06/licence-build-own/full.json": (1, 1, "test-result receipt; quotes this guard's own planted file name"),
 }
 
 

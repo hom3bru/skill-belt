@@ -1,6 +1,6 @@
 # Output template
 
-Quick calls use §1, bounded reviews the [manual ledger](bounded-ledger-template.md), full reviews this template. Retain pairs, decisive evidence, constraints and uncertainty.
+Quick calls use §1, bounded reviews [manual ledgers](bounded-ledger-template.md), full reviews below; UI clips use [video examples](video-evidence.md). Retain pairs, evidence, constraints, uncertainty.
 
 Multiple leads require **Decision frontier** before ledgers with check/pair IDs. Rank runnable checks, then decisions resolved. Unconfirmed need requires `Current burden: <recipient observation + evidence, or unobserved>` before `Next check: <recipient-only burden observation if unobserved>` and `Prototype: <conditional on confirmed need>`. Share captures only when one recipient entrypoint/workload supplies every observation. Cite scope, pair criteria and reopened decisions. Separate independent actions, workloads and recipients. Preserve pair evidence, mechanisms and verdicts. Reference check IDs without repetition. Single leads keep this ordering.
 
@@ -16,3 +16,5 @@ No final verdict before step 2. Label provisional doubt leanings PROVISIONAL.
 For skill/hook/MCP/plugin/config donors, include the [behavior inventory](due-diligence.md#donor-risk-audit-required-for-skill--hook--mcp--agent-config-donors-recommended-for-all) in the shared map and risk classification in `ledger.donor_risks[]`, avoiding repetition.
 
 For RE sources, step 2 includes the [method contract](re-methods.md): method/claim rows, output, original/recovered baseline, inherited/new contribution, distribution boundaries, check status/evidence. Distinguish matching, behavior, readability and portability. Quantified progress includes numerator, denominator and exclusions. Never turn a structural match, compiled build, isolated fixture or claimed donor result into whole-system behavioral verification.
+
+After ledger: build our own/blocker before reuse; DISCARD means tool only ([contract](legal-build-own.md)).

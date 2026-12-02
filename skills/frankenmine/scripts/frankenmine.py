@@ -14,7 +14,9 @@ from pathlib import Path
 import platform
 import re
 import stat
+import struct
 import sys
+import zlib
 from urllib.parse import unquote, urlsplit
 
 PACKAGE = Path(__file__).resolve().parents[1]
@@ -36,7 +38,13 @@ CODE_ROUTES = ("dependency", "narrow-port", "ffi", "process", "rpc", "wasm")
 PERMISSION_CATEGORIES = ("source-available", "proprietary")  # code reuse only with explicit permission
 INDEPENDENCE_LEVELS = ("self", "fresh-context-same-model", "different-model", "human")
 GROUPS = ("donors", "evidence", "supporting_evidence", "discoveries", "candidates", "tests", "receipts",
-          "discovery_searches")
+          "discovery_searches", "capability_map", "designs", "unknowns", "slices")
+# 0.3.2 requirement trace (references/contracts.md, Requirement trace): neutral proof levels, lowest first, and the
+# optional fields whose use switches the trace rules on.
+PROOF_LEVELS = ("unit", "integration", "product-path", "observed")
+REQUIREMENT_TRACE_FIELDS = ("cases", "proof", "disposition", "reason")
+TEST_TRACE_FIELDS = ("requirements", "cases", "proof", "claims", "normalisation", "ordering", "repeats")
+SLICE_LEVELS = ("ready", "partial", "unknown", "failed")  # least to most severe
 SCAFFOLD_MARK = "TODO(scaffold)"
 # Small extension map for language identity; ambiguous headers map to every plausible language.
 LANGUAGE_BY_EXTENSION = {
@@ -104,9 +112,25 @@ def read_bounded(path):
 
 
 def inside_package(path):
-    target = os.path.normcase(str(Path(path).resolve()))
+    """True when the path names the package folder or anything under it, however the path is spelled.
+    Windows reaches one folder through several spellings (extended-length and UNC prefixes, a trailing space or
+    dot), so the nearest existing ancestors are compared as files, not as text."""
+    text = str(path)
+    if os.name == "nt":
+        if text.startswith("\\\\?\\UNC\\"):
+            text = "\\\\" + text[8:]
+        elif text.startswith(("\\\\?\\", "\\\\.\\")):
+            text = text[4:]
+    target = Path(text).resolve()
+    for ancestor in (target, *target.parents):
+        try:
+            if ancestor.exists() and os.path.samefile(ancestor, PACKAGE):
+                return True
+        except OSError:
+            continue
+    folded = os.path.normcase(str(target))
     package = os.path.normcase(str(PACKAGE))
-    return target == package or target.startswith(package.rstrip(os.sep) + os.sep)
+    return folded == package or folded.startswith(package.rstrip(os.sep) + os.sep)
 
 
 def refuse_package(path):
@@ -144,6 +168,13 @@ def schema_errors(value, schema, root=None, path="$", depth=0):
     root = schema if root is None else root
     if depth > 80:
         return [path + ": nesting limit"]
+    if "oneOf" in schema:
+        variants = [schema_errors(value, item, root, path, depth + 1) for item in schema["oneOf"]]
+        matches = sum(not errors for errors in variants)
+        if matches == 1:
+            return []
+        # Preserve specific diagnostics (including stampable missing hashes) for legacy records.
+        return min(variants, key=len) if matches == 0 else [path + ": multiple evidence variants match"]
     if "$ref" in schema:
         target = schema["$ref"]
         if not target.startswith("#/$defs/"):
@@ -159,7 +190,8 @@ def schema_errors(value, schema, root=None, path="$", depth=0):
              "string": lambda x: isinstance(x, str),
              "integer": lambda x: isinstance(x, int) and not isinstance(x, bool),
              "number": lambda x: isinstance(x, (int, float)) and not isinstance(x, bool),
-             "boolean": lambda x: isinstance(x, bool)}
+             "boolean": lambda x: isinstance(x, bool),
+             "null": lambda x: x is None}
     if "type" in schema:
         allowed = schema["type"] if isinstance(schema["type"], list) else [schema["type"]]
         if not any(types[name](value) for name in allowed):
@@ -196,7 +228,7 @@ def schema_errors(value, schema, root=None, path="$", depth=0):
 def record_schema_errors(run):
     """Validate against the schema the record declares; 1.0 records keep their frozen contract."""
     version = run.get("schema_version") if isinstance(run, dict) else CURRENT_SCHEMA
-    if version not in SCHEMAS:
+    if not isinstance(version, str) or version not in SCHEMAS:
         return ["$.schema_version: unsupported schema_version " + json.dumps(version, ensure_ascii=False) +
                 "; supported: " + ", ".join(SCHEMAS)]
     return schema_errors(run, load_json(PACKAGE / SCHEMAS[version]))
@@ -249,7 +281,7 @@ _SKIP_KEYS = frozenset((
     "requirement", "by", "path", "need", "target_need", "limitations", "blind_spots", "retrieved",
     "status", "kind", "direction", "stage", "disposition", "route", "phase", "implementation", "purpose",
     "mode", "choice", "dimension", "question", "category", "independence", "basis", "origin", "candidates",
-    "date", "pin", "artifacts", "report"))
+    "date", "pin", "artifacts", "report", "carried_from"))
 
 
 def placeholder_errors(value, where, errors, skip=_SKIP_KEYS):
@@ -273,6 +305,16 @@ def norm_key(text):
 
 def norm_name(text):
     return " ".join(str(text).split()).casefold()
+
+
+def mentions_name(body, name):
+    """The name appears as itself, not inside a longer word (reviewer Ann is not named by `planning`)."""
+    return bool(name) and re.search(r"(?<!\w)" + re.escape(name) + r"(?!\w)", body) is not None
+
+
+def same_path_key(path):
+    """One spelling of a record path for comparison: the host's own case rule, no `./`, one separator."""
+    return os.path.normcase(os.path.normpath(path))
 
 
 def derived_independent_pairs(run):
@@ -303,7 +345,7 @@ def is_real_pin(revision):
     """A full commit hash, or an immutable tag with a content digest; never a branch-like name."""
     text = revision.strip()
     if _COMMIT.match(text):
-        return True
+        return bool(text.strip("0"))  # an all-zero hash is a placeholder, not a commit
     match = _TAG_DIGEST.match(text)
     return bool(match) and match.group("tag").casefold() not in _FLOATING
 
@@ -364,6 +406,492 @@ def local_bytes(root, relative):
     return read_bounded(path)
 
 
+def png_dimensions(data):
+    """Bounded PNG integrity/geometry check for supplied 8-bit RGB/RGBA, noninterlaced frames."""
+    if not data.startswith(b"\x89PNG\r\n\x1a\n"):
+        raise ValueError("frame must contain PNG image bytes")
+    offset, dimensions, compressed, ended = 8, None, bytearray(), False
+    # IDAT chunks form one consecutive sequence, with an optional palette before it.
+    idat_state, palette_seen = 0, False
+    while offset + 12 <= len(data):
+        size = struct.unpack(">I", data[offset:offset + 4])[0]
+        name = data[offset + 4:offset + 8]
+        if not re.fullmatch(rb"[A-Za-z]{4}", name) or name[2] & 32:
+            raise ValueError("invalid PNG chunk name or reserved bit")
+        end = offset + 8 + size
+        if end + 4 > len(data):
+            raise ValueError("truncated PNG chunk")
+        content = data[offset + 8:end]
+        if zlib.crc32(name + content) != struct.unpack(">I", data[end:end + 4])[0]:
+            raise ValueError("PNG chunk CRC mismatch")
+        if dimensions is None and name != b"IHDR":
+            raise ValueError("PNG must start with IHDR")
+        if name != b"IDAT" and idat_state == 1:
+            idat_state = 2
+        if name == b"IHDR":
+            if dimensions is not None or len(content) != 13:
+                raise ValueError("invalid PNG header")
+            width, height, depth, color, compression, filtering, interlace = struct.unpack(">IIBBBBB", content)
+            if not width or not height or depth != 8 or color not in (2, 6) or (compression, filtering, interlace) != (0, 0, 0):
+                raise ValueError("PNG needs positive dimensions, 8-bit RGB/RGBA and no interlace")
+            dimensions = (width, height)
+            row_bytes = width * (3 if color == 2 else 4) + 1
+            if row_bytes * height > LIMIT:
+                raise ValueError("decoded PNG exceeds 8 MiB limit")
+        elif name == b"IDAT":
+            if idat_state == 2:
+                raise ValueError("PNG IDAT chunks must be consecutive")
+            idat_state = 1
+            compressed.extend(content)
+        elif name == b"PLTE":
+            if palette_seen or idat_state or not 0 < size <= 768 or size % 3:
+                raise ValueError("invalid PNG palette length, order or repetition")
+            palette_seen = True
+        elif name == b"IEND":
+            if content or end + 4 != len(data):
+                raise ValueError("invalid PNG end")
+            ended = True
+            break
+        elif name[0] & 32 == 0:
+            raise ValueError("unsupported critical PNG chunk")
+        offset = end + 4
+    if not ended or dimensions is None or not compressed:
+        raise ValueError("incomplete PNG image")
+    decoder = zlib.decompressobj()
+    try:
+        pixels = decoder.decompress(bytes(compressed), row_bytes * height + 1)
+    except zlib.error as exc:
+        raise ValueError("invalid PNG image stream") from exc
+    if len(pixels) != row_bytes * height or not decoder.eof or decoder.unused_data or decoder.unconsumed_tail:
+        raise ValueError("PNG image stream disagrees with dimensions")
+    if any(pixels[i] > 4 for i in range(0, len(pixels), row_bytes)):
+        raise ValueError("invalid PNG row filter")
+    return dimensions
+
+
+def check_video_evidence(ev, verify_file, errors):
+    """Verify declared visual provenance. Extraction authenticity still requires source review."""
+    label, video = ev["id"], ev["video"]
+    verify_file(video["clip"]["snapshot"], video["clip"]["sha256"], label + " clip")
+    parent = verify_file(video["parent_frame"]["snapshot"], video["parent_frame"]["sha256"], label + " parent frame")
+    frame = verify_file(ev["snapshot"], ev["sha256"], label + " frame")
+    if video["parent_frame"]["clip_sha256"] != video["clip"]["sha256"]:
+        errors.append(label + ": parent frame clip hash binding mismatch")
+    if video["transform"]["parent_sha256"] != video["parent_frame"]["sha256"]:
+        errors.append(label + ": transform parent frame hash binding mismatch")
+    t = video["timeline"]
+    end = t["origin_pts"] + t["duration_pts"]
+    if not t["origin_pts"] <= t["start_pts"] <= t["frame_pts"] <= t["end_pts"] <= end or t["frame_pts"] >= end:
+        errors.append(label + ": invalid or out-of-range presentation timestamp interval")
+    if ev["observation"] == "narration" and ev["kind"] != "claimed":
+        errors.append(label + ": narration supports claimed content only")
+    transform = video["transform"]
+    scale = transform["scale"]
+    if scale <= 0 or (isinstance(scale, float) and not math.isfinite(scale)):
+        errors.append(label + ": scale must be positive and finite")
+        return
+    if parent is None or frame is None:
+        return
+    try:
+        width, height = png_dimensions(parent)
+        frame_width, frame_height = png_dimensions(frame)
+    except ValueError as exc:
+        errors.append(label + ": " + str(exc))
+        return
+    crop = transform["crop"]
+    if crop["x"] + crop["width"] > width or crop["y"] + crop["height"] > height:
+        errors.append(label + ": crop exceeds parent frame dimensions")
+        return
+    output_width, output_height = crop["width"], crop["height"]
+    if transform["rotation"] in (90, 270):
+        output_width, output_height = output_height, output_width
+    if (output_width * scale, output_height * scale) != (frame_width, frame_height):
+        errors.append(label + ": transformed crop dimensions disagree with frame image")
+
+
+def evidence_location(ev, line_separator="–"):
+    """One locator representation for the dossier and conclusion-free review packet."""
+    if ev.get("type") == "video-frame":
+        return (ev["path"] + " video-frame " + ev["snapshot"] + " sha256 " + ev["sha256"] +
+                " observation " + ev["observation"] +
+                " provenance " + json.dumps(ev["video"], ensure_ascii=False, sort_keys=True))
+    return ev["path"] + " lines " + str(ev["start_line"]) + line_separator + str(ev["end_line"])
+
+
+def salvage_errors(salvage, tests):
+    """Check an explicit build option, never grant rights or certify clean-room separation."""
+    problems = []
+    if salvage.get("route") == "blocked":
+        detail = salvage.get("detail", "")
+        if salvage.get("blocker") not in ("patent", "terms", "trademark", "hard-line"):
+            problems.append("name a patent, terms, trademark or hard-line blocker")
+        if not detail or text_issue(detail) or _NA_FORM.match(detail) or _NONE_FORM.match(detail):
+            problems.append("placeholder blocker detail; name the restriction and affected unit")
+    else:
+        if salvage.get("route") not in ("reimplementation-idea", "pattern-only"):
+            problems.append("build our own route must be reimplementation-idea or pattern-only with an implementation plan")
+        plan = salvage.get("implementation_plan", "")
+        if not plan or text_issue(plan) or _NA_FORM.match(plan) or _NONE_FORM.match(plan):
+            problems.append("implementation plan required; a pattern-only lesson alone is not build-own salvage")
+        for key, purposes in (("acceptance", ("product", "adapter", "integration")),
+                              ("negative_control", ("negative-control",))):
+            ident = salvage.get(key, "")
+            test = tests.get(ident)
+            if not test:
+                problems.append(key + ": unknown build-own test " + ident)
+            elif test.get("purpose") not in purposes:
+                problems.append(key + ": wrong build-own test purpose for " + ident)
+            elif not test.get("frozen", False):
+                problems.append(key + ": build-own test " + ident + " not frozen")
+            elif test.get("status") in ("fail", "skipped", "blocked"):
+                problems.append(key + ": build-own test " + ident + " is " + test["status"])
+        if salvage.get("acceptance") == salvage.get("negative_control"):
+            problems.append("acceptance and negative_control must differ")
+    return problems
+
+
+def licence_exclusion(rights, reason):
+    # Structured restrictions cannot be bypassed by spelling or an unrelated prose reason.
+    # Prose detection is conservative: a licence mention in an exclusion reason needs accounting.
+    return (rights.get("status") in ("restricted", "unknown") or
+            rights.get("route") == "unresolved" or rights.get("category") == "unknown" or
+            bool(re.search(r"licen[cs]|copyright", reason, re.I)))
+
+
+# Rights that let a part keep donor code. A part on another route then says why it stitches none.
+CODE_RIGHTS = ("licensed-reuse", "permission")
+# Conservative reason detection: refuse only a reason that rests on domain or purpose labels alone. Any concrete
+# incompatibility word lets it through; review still judges whether the stated incompatibility is real.
+_DOMAIN_REASON = re.compile(
+    r"\b(?:domains?|purposes?|unrelated|irrelevant|not\s+relevant|off[\s-]?topic|use[\s-]?cases?|"
+    r"(?:different|other|another|wrong|separate)\s+(?:product|category|field|area|industry|sector|genre|niche|"
+    r"application|problem|space|market|vertical)s?|"
+    r"(?:intended|designed|built|meant|made|aimed|focused|specific)\s+(?:for|at|on|to))\b", re.I)
+_CONCRETE_STEMS = (
+    "semantic|behavio|contract|interface|invariant|assumption|algorithm|heuristic|threshold|closure|dependenc|"
+    "runtime|platform|language|interpreter|compil|toolchain|version|performance|latency|throughput|speed|memory|"
+    "alloc|thread|concurren|async|blocking|cost|budget|price|expens|size|footprint|bloat|maint|unmaintained|upstream|"
+    "abandon|update|secur|insecur|vulnerab|trust|untrust|unsafe|sandbox|persist|transaction|format|schema|serializ|"
+    r"protocol|encoding|precision|accura|numeric|overflow|float|error|exception|retry|retries|licen[cs]|copyright|"
+    r"patent|trademark|obligation|permission|coupl|global|side[\s-]?effect|network|filesystem|install|binary|native|"
+    r"compat|incompatib|unicode|time\s?zone|ordering|determinis|test|oracle|ownership|lifetime|initiali|privacy|"
+    r"credential|browser|scal|resource|quota|requirement|non[\s-]?goal|correct|quality|fidelity|"
+    # A source need not contribute: no open need, or coverage by another part, is a real reason.
+    r"no\s+open\s+need|not\s+needed|unneeded|unnecessar|already\s+cover|covered\s+by|duplicat|redundan|overlap")
+_CONCRETE_WORDS = "|".join(["api", "abi", "ffi", "wasm", "state", "states", "stateful", "stateless", "terms",
+                            r"i/o", "gpu", "cpu", "inputs?", "outputs?", "notices?"] +
+                           sorted({n for names in LANGUAGE_BY_EXTENSION.values() for n in names
+                                   if n.isalpha() and len(n) >= 4}))
+_CONCRETE_REASON = re.compile(r"\b(?:" + _CONCRETE_STEMS + r")|\b(?:" + _CONCRETE_WORDS + r")\b", re.I)
+
+
+def declined_reason_issue(reason):
+    """Why a reason for stitching no donor code, where code was lawful or previously qualified, falls short; or None."""
+    text = (reason or "").strip()
+    options = ("an incompatibility (semantics, closure, runtime, cost or maintenance), or that "
+               "no open need requires it, or another part already covers it")
+    concrete = "name the concrete reason: " + options
+    if not text:
+        return "state the concrete reason: " + options
+    if text_issue(text) or _NA_FORM.match(text) or _NONE_FORM.match(text):
+        return "placeholder reason; " + concrete
+    if _DOMAIN_REASON.search(text) and not _CONCRETE_REASON.search(text):
+        return "domain or purpose mismatch alone is not a reason; " + concrete
+    return None
+
+
+START_KINDS = ("anchor-donor", "product-shape", "user-journey", "scope-width")
+_SHAPE_CHANGE = re.compile(r"^changes the shape because\s+(?P<reason>\S.*)$", re.I | re.S)
+
+
+def slice_error(a, b, candidates, reasons, errors):
+    """0.3.3: a design whose candidate parts are a subset of another's, in the same shape family, is a slice of it,
+    not an alternative (references/designs.md). An undeclared family counts as shared; new: and existing: parts are
+    not compared, so a design with no candidate parts is never a slice. chosen_design.slice_reason lets slices stand."""
+    if "slice_reason" in reasons:
+        return
+    families = [x.get("shape_family") for x in (a, b)]
+    if all(families) and families[0] != families[1]:
+        return
+    pa, pb = ({ref for ref in x["parts"] if ref in candidates} for x in (a, b))
+    family = families[0] if all(families) else "not declared on both, so taken as shared"
+    fix = ("; record a design that differs in mechanism, product shape or the owner of the main state" +
+           ("" if all(families) else ", declare each design's shape_family if their shapes differ") +
+           ", or give chosen_design.slice_reason")
+    if pa and pa == pb:
+        errors.append("designs " + a["id"] + " and " + b["id"] + " carry the same candidate parts in the same shape "
+                      "family (" + family + ")" + fix)
+        return
+    for small, big, parts, other in ((a, b, pa, pb), (b, a, pb, pa)):
+        if parts and parts < other:
+            errors.append("design " + small["id"] + " is a slice of design " + big["id"] + ": its candidate parts are "
+                          "a subset of " + big["id"] + "'s in the same shape family (" + family + ")" + fix)
+            return
+
+
+def design_errors(run, by, selected_ids, prior_designs, errors):
+    """0.3: the capability map, and 2-3 contrasting designs converging on one (references/designs.md).
+
+    The design rules switch on when a record carries a designs block, which `init` writes; any supplied capability
+    map is checked. A record with neither keeps its 0.2.4 result, unless its prior record had designs."""
+    donors, candidates = by["donors"], by["candidates"]
+    designs, chosen_design = run.get("designs"), run.get("chosen_design")
+    capabilities = run.get("capability_map")
+    # A continuation keeps every recorded design, chosen or not, as an alternative; deleting the block is no exit.
+    present = {d["id"] for d in designs or []}
+    for ident in prior_designs:
+        if ident not in present:
+            errors.append("prior design " + ident + " was dropped; a continuation keeps every recorded design, chosen "
+                          "or not, as an alternative")
+    if designs is not None and not capabilities and any(d["status"] == "reviewed" for d in run["donors"]):
+        errors.append("capability_map: map capabilities across the reviewed donors (similar or unique, kept or dropped "
+                      "with a reason); see references/designs.md")
+    names = {}
+    for item in capabilities or []:
+        label = "capability " + item["id"]
+        providers = set()
+        for p in item["providers"]:
+            donor = donors.get(p["donor"])
+            if donor is None:
+                errors.append(label + ": provider names unknown donor " + p["donor"])
+            elif donor["status"] != "reviewed":
+                errors.append(label + ": provider donor " + p["donor"] + " is not reviewed; map capabilities only from "
+                              "reviewed donors")
+            providers.add((p["donor"], norm_name(p["unit"])))
+        if item["kind"] == "similar" and len(providers) < 2:
+            errors.append(label + ": kind similar needs two or more distinct providers; found " + str(len(providers)))
+        elif item["kind"] == "unique" and len(providers) != 1:
+            errors.append(label + ": kind unique needs exactly one provider; found " + str(len(providers)))
+        name = norm_name(item["capability"])
+        if name in names:
+            errors.append(label + ": listed twice (same capability as " + names[name] + "); a capability keeps at most "
+                          "one chosen implementation")
+        names.setdefault(name, item["id"])
+        placeholder_errors({k: v for k, v in item.items() if k != "reason"}, "capability_map[" + item["id"] + "]",
+                           errors)
+        chosen = item["chosen"]
+        if chosen is None:
+            # Dropping a capability needs the reason a declined code seam needs; "no open need" is one.
+            issue = declined_reason_issue(item["reason"])
+            if issue:
+                errors.append(label + ": dropped; " + issue)
+            continue
+        if text_issue(item["reason"]):
+            errors.append(label + ": kept without a real reason (" + text_issue(item["reason"]) + "); say why its "
+                          "usefulness for the focus outweighs its bloat, or why this provider")
+        part = candidates.get(chosen)
+        if part is None:
+            errors.append(label + ": chosen names unknown candidate " + chosen)
+            continue
+        if chosen not in selected_ids:
+            errors.append(label + ": chosen candidate " + chosen + " is not selected")
+        sources = sorted({donor for donor, _ in providers})
+        if part["donor"] not in sources:
+            errors.append(label + ": chosen candidate " + chosen + " comes from donor " + part["donor"] + ", not one "
+                          "of its providers (" + ", ".join(sources) + ")")
+
+    if designs is None:
+        if chosen_design is not None:
+            errors.append("chosen_design: needs a designs block (2-3 contrasting designs)")
+        return
+    if not designs:
+        errors.append("designs: record 2-3 contrasting designs from different starting points (or one, with "
+                      "chosen_design.one_design_reason); see references/designs.md")
+    elif len(designs) > 3:
+        errors.append("designs: at most three designs; converge before presenting (found " + str(len(designs)) + ")")
+    reasons = chosen_design or {}
+    if chosen_design is None:
+        if designs:
+            errors.append("chosen_design: name the recommended design (chosen_design.design and rationale)")
+    else:
+        placeholder_errors(chosen_design, "chosen_design", errors)
+        if designs and chosen_design["design"] not in present:
+            errors.append("chosen_design: names unknown design " + chosen_design["design"])
+    if len(designs) == 1 and "one_design_reason" not in reasons:
+        errors.append("designs: one design needs chosen_design.one_design_reason (the user asked for one, or only one "
+                      "viable design)")
+    scopes = {d["scope"] for d in designs}
+    if len(designs) >= 2 and not ("narrow" in scopes and scopes - {"narrow"}) and "same_scope_reason" not in reasons:
+        errors.append("designs: include a narrow-and-deep design and a broader one, or record "
+                      "chosen_design.same_scope_reason")
+    for d in designs:
+        label = "design " + d["id"]
+        placeholder_errors({k: v for k, v in d.items() if k not in ("parts", "shape_changes")},
+                           "designs[" + d["id"] + "]", errors)
+        start = d["starting_point"]
+        if "donor" in start and start["donor"] not in donors:
+            errors.append(label + ": starting point names unknown donor " + start["donor"])
+        elif start["kind"] == "anchor-donor" and "donor" not in start:
+            errors.append(label + ": an anchor-donor starting point needs donor (the donor it grows from)")
+        for ref in d["parts"]:
+            prefix = next((p for p in ("new:", "existing:") if ref.startswith(p)), None)
+            if prefix:
+                if text_issue(ref[len(prefix):] or "?"):
+                    errors.append(label + ": part " + ref + " needs a name")
+                continue
+            part = candidates.get(ref)
+            if part is None:
+                errors.append(label + ": part " + ref + " names no candidate (use a candidate ID, new:<component> or "
+                              "existing:<product>)")
+                continue
+            # Every design passes the same checks: its parts face the route and rights gates a selected part faces.
+            if part["route"] == "defer":
+                errors.append(label + ": part " + ref + " is on route defer; qualify it or leave it out of the design")
+            donor = donors.get(part["donor"])
+            if donor is not None and donor["status"] != "reviewed":
+                errors.append(label + ": part " + ref + " donor " + part["donor"] + " is not reviewed")
+            rights = part["rights"]
+            if rights["status"] != "reviewed" or rights["route"] == "unresolved":
+                errors.append(label + ": part " + ref + " rights unresolved or restricted")
+            elif is_code_route(part):
+                if rights["route"] not in CODE_RIGHTS:
+                    errors.append(label + ": part " + ref + " route " + part["route"] + " reuses donor code; rights "
+                                  "route " + rights["route"] + " does not permit it")
+                elif rights.get("category") in PERMISSION_CATEGORIES and rights["route"] != "permission":
+                    errors.append(label + ": part " + ref + ": " + rights["category"] + " code needs rights route "
+                                  "permission")
+        for change in d.get("shape_changes", []):
+            match = _SHAPE_CHANGE.match(change.strip())
+            if not match or text_issue(match.group("reason")):
+                errors.append(label + ": a shape change must read 'changes the shape because <reason>'")
+    for a, b in itertools.combinations(designs, 2):
+        starts = [(x["starting_point"]["kind"], x["starting_point"].get("donor", ""),
+                   norm_name(x["starting_point"]["detail"])) for x in (a, b)]
+        if starts[0] == starts[1]:
+            errors.append("designs " + a["id"] + " and " + b["id"] + " start from the same point (" + starts[0][0] +
+                          "); diverge from different starting points")
+        if set(a["parts"]) == set(b["parts"]) and norm_name(a["shape"]) == norm_name(b["shape"]):
+            errors.append("designs " + a["id"] + " and " + b["id"] + " have the same parts and shape; record "
+                          "genuinely different designs")
+            continue
+        slice_error(a, b, candidates, reasons, errors)
+    chosen = next((d for d in designs if d["id"] == reasons.get("design")), None)
+    if chosen is not None:
+        # The chosen design is the selected collection: its candidate parts are exactly the selected candidates.
+        listed = {ref for ref in chosen["parts"] if ref in candidates}
+        for ref in chosen["parts"]:
+            if ref in candidates and ref not in selected_ids:
+                errors.append("chosen design " + chosen["id"] + ": part " + ref + " is not selected; the chosen "
+                              "design's parts are the selected candidates")
+        for ident in sorted(selected_ids - listed):
+            errors.append("chosen design " + chosen["id"] + ": selected candidate " + ident + " is not one of its parts")
+
+
+def uses_trace(run):
+    """0.3.2: the trace rules apply when a record uses any 0.3.2 field. `init` writes an empty `unknowns` block, so
+    every new record meets them; a record written before 0.3.2 carries none and keeps its result."""
+    return ("unknowns" in run or "slices" in run or
+            any(key in r for r in run["brief"]["requirements"] for key in REQUIREMENT_TRACE_FIELDS) or
+            any(key in t for t in run["tests"] for key in TEST_TRACE_FIELDS))
+
+
+DEAD_TEST_STATUSES = {"fail", "skipped", "blocked"}  # a test in one of these cannot be what traces a requirement
+
+
+def in_scope(requirement):
+    return requirement.get("disposition", "in-scope") == "in-scope"
+
+
+def proving_tests(tests, ident):
+    """Frozen tests that name a requirement. A negative control shows the oracle is live, not that the need holds."""
+    return [t for t in tests if ident in t.get("requirements", []) and t["frozen"] and t["purpose"] != "negative-control"]
+
+
+def profile_shortfall(requirement, tests):
+    """The declared case kinds the tests leave uncovered, and the highest proof level they reach when it is short."""
+    covered = {kind for t in tests for kind in t.get("cases", [])}
+    missing = [kind for kind in requirement.get("cases", []) if kind not in covered]
+    levels = [t["proof"] for t in tests if "proof" in t]
+    highest = max(levels, key=PROOF_LEVELS.index) if levels else None
+    short = "proof" in requirement and (highest is None or
+                                        PROOF_LEVELS.index(highest) < PROOF_LEVELS.index(requirement["proof"]))
+    return missing, short, highest
+
+
+def profile_notes(requirement, tests):
+    missing, short, _ = profile_shortfall(requirement, tests)
+    return (["cases missing: " + ", ".join(missing)] if missing else []) + (
+        ["proof below " + requirement["proof"]] if short else [])
+
+
+def trace_errors(run, by, prior_requirements, errors):
+    """0.3.2: each in-scope requirement is traced to a frozen test meeting its profile; unknowns and slices stay
+    consistent; an oracle may not normalise away what it claims (references/contracts.md, Requirement trace)."""
+    requirements = {r["id"]: r for r in run["brief"]["requirements"]}
+    for t in run["tests"]:
+        for ident in t.get("requirements", []):
+            if ident not in requirements:
+                errors.append(t["id"] + ": names unknown requirement " + ident)
+        claims = {norm_name(c) for c in t.get("claims", [])}
+        if "normalisation" in t and not claims:
+            errors.append(t["id"] + ": normalisation needs claims (the fields or properties the test asserts), so the "
+                          "check can see that none is normalised away")
+        for item in t.get("normalisation", []):
+            if norm_name(item["field"]) in claims:
+                errors.append(t["id"] + ": normalisation removes claimed field " + item["field"] + "; a normalisation "
+                              "may not erase what the test asserts")
+    for r in run["brief"]["requirements"]:
+        ident = r["id"]
+        if not in_scope(r):
+            if "reason" not in r:
+                errors.append("requirement " + ident + ": disposition " + r["disposition"] + " needs a reason (the "
+                              "requirement stays listed, never deleted)")
+            continue
+        tests = proving_tests(run["tests"], ident)
+        if not tests:
+            errors.append("requirement " + ident + ": no frozen test names it; add " + ident + " to the requirements "
+                          "of a test that proves it (every in-scope requirement needs one before design readiness)")
+            continue
+        if all(t.get("status") in DEAD_TEST_STATUSES for t in tests):
+            errors.append("requirement " + ident + ": every frozen test naming it is failed, skipped or blocked; it needs "
+                          "a naming test that is planned, passing or inconclusive")
+            continue
+        missing, short, highest = profile_shortfall(r, tests)
+        if missing:
+            errors.append("requirement " + ident + ": declared case kinds not covered by the tests naming it: " +
+                          ", ".join(missing))
+        if short:
+            errors.append("requirement " + ident + ": no test naming it reaches proof level " + r["proof"] +
+                          " (highest: " + (highest or "none") + ")")
+    for ident in prior_requirements:
+        if ident not in requirements:
+            errors.append("prior requirement " + ident + " was dropped; keep it with disposition out-of-scope or "
+                          "deferred and a reason")
+    for u in run.get("unknowns", []):
+        label = "unknown " + u["id"]
+        for ident in u["affects"]:
+            if ident not in requirements:
+                errors.append(label + ": affects unknown requirement " + ident)
+        for key in ("question", "next_evidence", "resolution"):
+            if key in u and text_issue(u[key]):
+                errors.append("placeholder text in unknowns[" + u["id"] + "]." + key + ": " + text_issue(u[key]))
+        if u["status"] == "resolved" and "resolution" not in u:
+            errors.append(label + ": resolved needs a resolution (the evidence that settled it)")
+        if u["status"] == "open" and u["blocks"]:
+            errors.append(label + " is open and blocks readiness: " + u["question"] + " (next evidence: " +
+                          u["next_evidence"] + ")")
+    for s in run.get("slices", []):
+        label = "slice " + s["id"]
+        for ident in s["requirements"]:
+            if ident not in requirements:
+                errors.append(label + ": names unknown requirement " + ident)
+        for ident in s.get("deferred", []):
+            if ident not in requirements:
+                errors.append(label + ": deferred names unknown requirement " + ident)
+            elif ident in s["requirements"]:
+                errors.append(label + ": requirement " + ident + " is both closed and deferred")
+        for ident in s["tests"]:
+            if ident not in by["tests"]:
+                errors.append(label + ": names unknown test " + ident)
+        for ident in s.get("allowed_unknowns", []):
+            u = by["unknowns"].get(ident)
+            if u is None:
+                errors.append(label + ": allows unknown " + ident + ", which is not in unknowns")
+            elif u["blocks"] and u["status"] == "open":
+                errors.append(label + ": allows blocking unknown " + ident + "; a blocking unknown blocks readiness "
+                              "and cannot be allowed")
+
+
 def check(run, root):
     errors = record_schema_errors(run)
     if errors:
@@ -390,7 +918,7 @@ def check(run, root):
     def required_test(ident, label):
         refs([ident], "tests", label)
         test = by["tests"].get(ident)
-        if test and test["status"] in ("fail", "skipped", "blocked"):
+        if test and test["status"] in ("fail", "skipped", "blocked", "inconclusive"):
             errors.append(label + ": required test is " + test["status"])
         return test
 
@@ -410,6 +938,10 @@ def check(run, root):
         donor = by["donors"].get(ev["donor"])
         if donor and ev["revision"] != donor["revision"]:
             errors.append(ev["id"] + ": donor revision mismatch")
+        if ev.get("type") == "video-frame":
+            check_video_evidence(ev, verify_file, errors)
+            placeholder_errors(ev, "evidence[" + ev["id"] + "]", errors)
+            continue
         data = verify_file(ev["snapshot"], ev["sha256"], ev["id"])
         if data is not None:
             try:
@@ -495,6 +1027,33 @@ def check(run, root):
         errors.append("scaffold placeholders remain (" + str(len(marks)) + " values, first at " + marks[0] +
                       "); fill or remove every " + SCAFFOLD_MARK + " value")
 
+    # Seam ledger: every code seam the prior revision recorded stays accounted for in this one. A rejected or
+    # deferred seam stays in the record, so checking each revision against the one before carries the whole ledger.
+    prior_seams, prior_ids, carried, prior_designs = {}, set(), collections.defaultdict(list), []
+    prior_requirements, prior_traced = [], False
+    if "prior_record" in run:
+        data = verify_file(run["prior_record"]["path"], run["prior_record"]["sha256"], "prior_record")
+        prior = None
+        if data is not None:
+            try:
+                prior = parse_json_bytes(data)
+                shape = record_schema_errors(prior) if isinstance(prior, dict) else ["$: not a JSON object"]
+            except (ValueError, UnicodeError) as exc:
+                shape = [str(exc)]
+            if shape:
+                errors.append("prior_record: not a valid run record (" + shape[0] + ")")
+                prior = None
+        if prior is not None:
+            prior_ids = {p["id"] for p in prior["candidates"]}
+            prior_seams = {p["id"]: p for p in prior["candidates"] if is_code_route(p)}
+            prior_designs = [d["id"] for d in prior.get("designs", [])]
+            prior_requirements = [r["id"] for r in prior["brief"]["requirements"]]
+            prior_traced = uses_trace(prior)
+    for c in run["candidates"]:
+        for pid in prior_seams:
+            if pid in (c["id"], c.get("carried_from")):
+                carried[c["id"]].append(pid)
+
     selected = [c for c in run["candidates"] if c["phase"] in ("selected", "design-reviewed")]
     selected_ids = {c["id"] for c in selected}
     if run["unresolved"]:
@@ -525,6 +1084,17 @@ def check(run, root):
                               ", ".join(missing))
         if c["route"] == "defer" and c in selected:
             errors.append(cid + ": deferred route cannot be selected")
+        salvage = c.get("licence_salvage")
+        if c["phase"] in ("rejected", "deferred"):
+            donor = by["donors"].get(c["donor"], {})
+            reason = c["alternative"] + " " + c["rights"]["rationale"]
+            if donor.get("status") in ("blocked", "deferred"):
+                reason += " " + donor.get("reason", "")
+            if licence_exclusion(c["rights"], reason) and not salvage:
+                errors.append(cid + ": add licence_salvage (schema 1.1): build our own with an independent "
+                              "implementation plan and tests, or name a noncopyright blocker")
+        if salvage is not None:
+            errors.extend(cid + " licence_salvage: " + p for p in salvage_errors(salvage, by["tests"]))
         if c["implementation"] in ("tested", "demonstrated"):
             for ident in (c["acceptance"], c["negative_control"]):
                 if by["tests"].get(ident, {}).get("status") != "pass":
@@ -578,6 +1148,10 @@ def check(run, root):
                     errors.append(cid + ": " + c["route"] + " protocol cannot be entirely n/a")
         if not any(by["evidence"].get(e, {}).get("donor") == c["donor"] for e in c["evidence"]):
             errors.append(cid + ": selected unit lacks matching donor provenance")
+        own_sources = [by["evidence"][e] for e in c["evidence"]
+                       if e in by["evidence"] and by["evidence"][e]["donor"] == c["donor"]]
+        if is_code_route(c) and own_sources and all(e.get("type") == "video-frame" for e in own_sources):
+            errors.append(cid + ": video pixels cannot qualify donor code reuse; inspect source code evidence")
         donor = by["donors"].get(c["donor"])
         if donor and donor["status"] != "reviewed":
             errors.append(cid + ": selected donor not reviewed")
@@ -595,6 +1169,8 @@ def check(run, root):
             errors.append(cid + ": rights category unknown; classify it (open-source, source-available, "
                           "proprietary, public-domain or task-authored)")
         refs(rights["evidence"], "evidence", cid + " rights", groups=("evidence", "supporting_evidence"))
+        if any(by["evidence"].get(e, {}).get("type") == "video-frame" for e in rights["evidence"]):
+            errors.append(cid + ": video pixels cannot clear rights; cite separate rights evidence")
         scans = [by["supporting_evidence"][e] for e in rights["evidence"] if e in by["supporting_evidence"]]
         for scan in scans:
             if scan["kind"] != "license-scan" or scan.get("donor") != c["donor"]:
@@ -617,6 +1193,14 @@ def check(run, root):
                               " does not permit it (use licensed-reuse or permission, or reimplement from the idea)")
             elif category in PERMISSION_CATEGORIES and rights["route"] != "permission":
                 errors.append(cid + ": " + category + " code needs rights route permission for " + route_label)
+        elif c["route"] != "defer" and (rights["route"] in CODE_RIGHTS or carried.get(cid)):
+            # Lawful or previously qualified donor code kept only as an idea: say concretely why.
+            issue = declined_reason_issue(c.get("code_reuse_declined"))
+            if issue:
+                why = ("carries prior code seam " + ", ".join(carried[cid]) if carried.get(cid) else
+                       "rights allow code reuse")
+                errors.append(cid + ": " + why + " but route " + c["route"] + (" from the idea" if c.get("basis") ==
+                              "idea" else "") + " stitches no donor code; record code_reuse_declined: " + issue)
         for index, item in enumerate(c["closure"]):
             where = cid + " closure[" + str(index) + "]"
             if isinstance(item, dict):
@@ -639,7 +1223,7 @@ def check(run, root):
         implied = set()
         for e in c["evidence"]:
             source = by["evidence"].get(e)
-            if source and source["donor"] == c["donor"]:
+            if source and source["donor"] == c["donor"] and source.get("type") != "video-frame":
                 implied.update(LANGUAGE_BY_EXTENSION.get(os.path.splitext(source["path"])[1].casefold(), ()))
         if implied and language_key(c["source_language"]) not in implied:
             errors.append(cid + ": source_language " + repr(c["source_language"]) + " disagrees with the evidence "
@@ -667,6 +1251,30 @@ def check(run, root):
                     if "test" in delta:
                         required_test(delta["test"], cid + " delta")
             placeholder_errors(deltas, "candidates[" + cid + "].deltas", errors)
+
+    for pid, p in prior_seams.items():
+        carriers = [c for c in run["candidates"] if pid in carried.get(c["id"], [])]
+        if not carriers:
+            errors.append("prior code seam " + pid + " (" + p["route"] + ", " + p["unit"] + ") was dropped: carry it "
+                          "stitched on a code route, or rejected/deferred with code_reuse_declined (same id, or "
+                          "carried_from)")
+        for c in carriers:
+            if c in selected:
+                continue  # stitched, or a downgrade the selected-part rule already checked
+            if c["phase"] in ("rejected", "deferred"):
+                issue = declined_reason_issue(c.get("code_reuse_declined"))
+                if issue:
+                    errors.append(c["id"] + ": prior code seam " + pid + " is " + c["phase"] +
+                                  "; record code_reuse_declined: " + issue)
+            else:
+                errors.append(c["id"] + ": prior code seam " + pid + " is parked in phase " + c["phase"] +
+                              "; stitch it (select it on a code route) or reject/defer it with code_reuse_declined")
+    for c in run["candidates"]:
+        if "carried_from" in c and c["carried_from"] not in prior_ids:
+            errors.append(c["id"] + ": carried_from " + c["carried_from"] + " names no candidate in prior_record")
+    design_errors(run, by, selected_ids, prior_designs, errors)
+    if v11 and (uses_trace(run) or prior_traced):  # deleting every trace field is no exit from a traced record
+        trace_errors(run, by, prior_requirements, errors)
 
     choice = run["decision"]["choice"]
     if choice == "fusion" and not any(c["route"] in REUSE_ROUTES for c in selected):
@@ -703,7 +1311,8 @@ def check(run, root):
     # The coverage map is selected parts' needs plus requirement_coverage. In 1.1 every decision maps
     # every requirement; a 1.0 record keeps its original fusion-only rule.
     if choice == "fusion" or (v11 and choice != "defer"):
-        missing = sorted(needs - set(coverage))
+        # 0.3.2: an out-of-scope or deferred requirement stays listed but needs no part.
+        missing = sorted(needs - set(coverage) - {r["id"] for r in brief["requirements"] if not in_scope(r)})
         if missing:
             errors.append("selected " + choice + " does not account for every requirement: " + ", ".join(missing) +
                           " (map each to selected candidates, new:<component> or existing:<product> in "
@@ -809,7 +1418,7 @@ def check(run, root):
                 errors.append("review report must be UTF-8 text")
             else:
                 level = run["review"].get("independence", "")
-                if norm_name(run["review"]["reviewer"]) not in body or (level and level not in body):
+                if not mentions_name(body, norm_name(run["review"]["reviewer"])) or (level and not mentions_name(body, level)):
                     errors.append("review report does not name the recorded reviewer (" + run["review"]["reviewer"] +
                                   ") and independence level (" + (level or "not recorded") + ")")
 
@@ -825,16 +1434,21 @@ def check(run, root):
         else:
             latest[ident] = max(items, key=lambda r: r.get("sequence") or 0)
     donor_files = {e["snapshot"] for e in run["evidence"]}
+    for ev in run["evidence"]:
+        if ev.get("type") == "video-frame":
+            donor_files.update(ev["video"][key]["snapshot"] for key in ("clip", "parent_frame"))
     donor_folders = {s.rsplit("/", 1)[0] for s in donor_files if "/" in s}
+    donor_keys = {same_path_key(s) for s in donor_files}
+    folder_keys = {same_path_key(s) + os.sep for s in donor_folders}
     for test in run["tests"]:
         verify_file(test["oracle"], test["oracle_sha256"], test["id"] + " oracle")
-        if test["oracle"] in donor_files or any(test["oracle"].startswith(f + "/") for f in donor_folders):
+        if same_path_key(test["oracle"]) in donor_keys or same_path_key(test["oracle"]).startswith(tuple(folder_keys) or ("\0",)):
             errors.append(test["id"] + ": oracle " + test["oracle"] + " is a donor file or sits in a donor snapshot "
                           "folder; keep oracles independent of donor code")
         if not test["frozen"]:
             errors.append(test["id"] + ": oracle not frozen")
         items = history.get(test["id"], [])
-        if test["status"] in ("pass", "fail") and not items:
+        if test["status"] in ("pass", "fail", "inconclusive") and not items:
             errors.append(test["id"] + ": executed status needs exactly one receipt or an ordered receipt history")
         if test["status"] in ("not-run", "skipped", "blocked") and items:
             errors.append(test["id"] + ": unexecuted status has receipt")
@@ -1124,6 +1738,203 @@ def pareto_view(alternatives):
     return dict(dimensions=shared, front=[a for a in scored if id(a) not in losers], dominated=dominated)
 
 
+def capability_lines(run, plain):
+    """0.3 dossier section: what each donor can do, which capabilities overlap, and what was kept or dropped."""
+    if "capability_map" not in run:
+        return []
+    caps = run["capability_map"]
+    kinds = collections.Counter(c["kind"] for c in caps)
+    kept = sum(c["chosen"] is not None for c in caps)
+    lines = ["", "## Capability map", "",
+             "Similar: " + str(kinds["similar"]) + " · Unique: " + str(kinds["unique"]) + " · Kept: " + str(kept) +
+             " · Dropped: " + str(len(caps) - kept), ""]
+    if caps:
+        lines.extend(["| Capability | What it does | Kind | Providers | Kept | Reason |",
+                      "| --- | --- | --- | --- | --- | --- |"])
+        lines.extend("| " + " | ".join([plain(c["id"]), plain(c["capability"]), plain(c["kind"]),
+                                        "; ".join(plain(p["donor"]) + ": " + plain(p["unit"]) for p in c["providers"]),
+                                        "dropped" if c["chosen"] is None else plain(c["chosen"]),
+                                        plain(c["reason"])]) + " |" for c in caps)
+    return lines
+
+
+def design_counts(run, design):
+    """Stitched, borrowed and new parts of a design, derived from its parts so they cannot drift."""
+    candidates = {c["id"]: c for c in run["candidates"]}
+    parts = design["parts"]
+    stitched = sum(1 for p in parts if p in candidates and is_code_route(candidates[p]))
+    borrowed = sum(1 for p in parts if p in candidates and not is_code_route(candidates[p]))
+    new = sum(1 for p in parts if p.startswith("new:"))
+    existing = sum(1 for p in parts if p.startswith("existing:"))
+    return stitched, borrowed, new, existing
+
+
+def design_lines(run, plain, joined):
+    """0.3 dossier section: the designs side by side, recommended first."""
+    if "designs" not in run:
+        return []
+    chosen_design = run.get("chosen_design") or {}
+    chosen = chosen_design.get("design")
+    ordered = sorted(run["designs"], key=lambda d: d["id"] != chosen)  # stable: recommended first, then as recorded
+    lines = ["", "## Designs", "",
+             "Recommended first. Counts come from each design's parts: stitched keeps donor code on a code route, "
+             "borrowed takes an idea without donor code, new is authored.", ""]
+    if ordered:
+        def start(d):
+            point = d["starting_point"]
+            return (plain(point["kind"]) + (" (" + plain(point["donor"]) + ")" if "donor" in point else "") + ": " +
+                    plain(point["detail"]))
+
+        def counts(d):
+            stitched, borrowed, new, existing = design_counts(run, d)
+            return " · ".join(map(str, (stitched, borrowed, new))) + (" · existing " + str(existing) if existing else "")
+        rows = [("Design", lambda d: plain(d["id"]) + (" (recommended)" if d["id"] == chosen else "")),
+                ("Starting point", start), ("Shape", lambda d: plain(d["shape"])),
+                ("Shape family", lambda d: plain(d.get("shape_family", "not declared"))),
+                ("Scope", lambda d: plain(d["scope"])), ("Focus", lambda d: plain(d["focus"])),
+                ("Leaves out", lambda d: "; ".join(plain(x) for x in d["leaves_out"])),
+                ("Parts", lambda d: joined(d["parts"])), ("Stitched · borrowed · new", counts),
+                ("Dependencies", lambda d: plain(d["costs"]["dependencies"])),
+                ("Persistent state", lambda d: plain(d["costs"]["persistent_state"])),
+                ("Processes", lambda d: plain(d["costs"]["processes"])),
+                ("Maintenance", lambda d: plain(d["costs"]["maintenance"])),
+                ("Strongest reason against", lambda d: plain(d["reason_against"])),
+                ("Shape changes", lambda d: "; ".join(plain(x) for x in d.get("shape_changes", [])) or "none")]
+        table = ["| " + label + " | " + " | ".join(cell(d) for d in ordered) + " |" for label, cell in rows]
+        lines.extend([table[0], "| " + " | ".join(["---"] * (len(ordered) + 1)) + " |"] + table[1:])
+    lines.extend(["", "- Recommended: " + (plain(chosen) + " — " + plain(chosen_design.get("rationale", ""))
+                                           if chosen else "not recorded")])
+    if "one_design_reason" in chosen_design:
+        lines.append("- One design: " + plain(chosen_design["one_design_reason"]))
+    if "same_scope_reason" in chosen_design:
+        lines.append("- One scope: " + plain(chosen_design["same_scope_reason"]))
+    if "slice_reason" in chosen_design:
+        lines.append("- Slice reason: " + plain(chosen_design["slice_reason"]))
+    return lines
+
+
+def requirement_states(run):
+    """0.3.2: each requirement's state from the frozen tests naming it and the open unknowns affecting it.
+
+    out-of-scope or deferred (with reason) > failed > unknown (an open unknown, even when tests pass) > untraced >
+    tested (every naming test passed and the profile is met) > untested. Inconclusive never counts as tested."""
+    open_unknowns = collections.defaultdict(list)
+    for u in run.get("unknowns", []):
+        if u["status"] == "open":
+            for ident in u["affects"]:
+                open_unknowns[ident].append(u["id"])
+    states = {}
+    for r in run["brief"]["requirements"]:
+        ident = r["id"]
+        if not in_scope(r):
+            states[ident] = (r["disposition"], r.get("reason", "no reason recorded"))
+            continue
+        tests = proving_tests(run["tests"], ident)
+        listed = ("tests " + ", ".join(t["id"] + " (" + t["status"] + ")" for t in tests) if tests else
+                  "no frozen test names it")
+        statuses = {t["status"] for t in tests}
+        notes = profile_notes(r, tests) if tests else []
+        if "fail" in statuses:
+            states[ident] = ("failed", listed)
+        elif open_unknowns[ident]:
+            states[ident] = ("unknown", "open unknown " + ", ".join(open_unknowns[ident]) + "; " + listed)
+        elif not tests:
+            states[ident] = ("untraced", listed)
+        elif statuses == {"pass"} and not notes:
+            states[ident] = ("tested", listed)
+        else:
+            states[ident] = ("untested", "; ".join([listed] + notes))
+    return states
+
+
+def slice_states(run, errors):
+    """0.3.2: each declared slice boundary as ready, partial, unknown or failed, with reasons.
+
+    A slice closes its requirements with its own tests; every other in-scope requirement that is still open must be
+    listed in its deferred set. A record finding on a slice test or its receipt keeps the slice from ready."""
+    states = requirement_states(run)
+    tests = {t["id"]: t for t in run["tests"]}
+    requirements = {r["id"]: r for r in run["brief"]["requirements"]}
+    receipts = collections.defaultdict(list)
+    for receipt in run["receipts"]:
+        receipts[receipt["test"]].append(receipt["id"])
+    result = []
+    for s in run.get("slices", []):
+        found = {"level": "ready", "reasons": []}
+
+        def mark(level, why):
+            if SLICE_LEVELS.index(level) > SLICE_LEVELS.index(found["level"]):
+                found["level"] = level
+            found["reasons"].append(why)
+        mine = [tests[ident] for ident in s["tests"] if ident in tests]
+        for t in mine:
+            if t["status"] == "fail":
+                mark("failed", "test " + t["id"] + " failed")
+            elif t["status"] == "inconclusive":
+                mark("unknown", "test " + t["id"] + " is inconclusive")
+        allowed, noted = set(s.get("allowed_unknowns", [])), []
+        for ident in s["requirements"]:
+            r = requirements.get(ident)
+            if r is None:
+                mark("partial", ident + " is not a brief requirement")
+                continue
+            for u in run.get("unknowns", []):
+                if u["status"] == "open" and ident in u["affects"]:
+                    if u["id"] in allowed:
+                        noted.append("allowed unknown " + u["id"])
+                    else:
+                        mark("unknown", "open unknown " + u["id"] + " affects " + ident)
+            proving = proving_tests(mine, ident)
+            if not proving:
+                mark("partial", ident + ": no slice test names it")
+                continue
+            for t in proving:
+                if t["status"] not in ("pass", "fail", "inconclusive"):
+                    mark("partial", ident + ": test " + t["id"] + " is " + t["status"])
+            for note in profile_notes(r, proving):
+                mark("partial", ident + ": " + note)
+        deferred = s.get("deferred", [])
+        for r in run["brief"]["requirements"]:
+            if in_scope(r) and r["id"] not in s["requirements"] and r["id"] not in deferred and \
+                    states[r["id"]][0] != "tested":
+                mark("partial", r["id"] + " is open and not listed in deferred")
+        ids = [t["id"] for t in mine] + [ident for t in mine for ident in receipts[t["id"]]]
+        for error in errors:
+            hit = next((i for i in ids if error.startswith(i + ":") or error.startswith(i + " ")), None)
+            if hit:
+                mark("unknown", "record finding on " + hit)
+        reasons = found["reasons"] if found["level"] != "ready" else (
+            ["closes " + ", ".join(s["requirements"])] + (["deferred " + ", ".join(deferred)] if deferred else []))
+        result.append((s["id"], found["level"], reasons + list(dict.fromkeys(noted))))
+    return result
+
+
+def trace_lines(run, errors, plain, joined):
+    """0.3.2 dossier sections: the requirement trace, the unknowns register and any slice boundaries."""
+    if not uses_trace(run):
+        return []
+    lines = ["", "## Requirement trace", "",
+             "A requirement is tested only when every frozen test naming it passed and its profile is met; an open "
+             "unknown holds it at unknown, and inconclusive never counts as passed.", ""]
+    lines.extend("- " + plain(ident) + ": " + plain(state) + " — " + plain(detail)
+                 for ident, (state, detail) in requirement_states(run).items())
+    lines.extend(["", "## Unknowns", ""])
+    for u in run.get("unknowns", []):
+        status = u["status"] + (", blocks readiness" if u["blocks"] and u["status"] == "open" else "")
+        lines.append("- " + plain(u["id"]) + " (" + plain(status) + "): " + plain(u["question"]) + " — affects " +
+                     joined(u["affects"]) + "; next evidence: " + plain(u["next_evidence"]) +
+                     ("; resolution: " + plain(u["resolution"]) if "resolution" in u else ""))
+    if not run.get("unknowns"):
+        lines.append("- none recorded")
+    if "slices" in run:
+        lines.extend(["", "## Slices", ""])
+        lines.extend("- " + plain(ident) + ": " + plain(level) + " — " + "; ".join(plain(x) for x in reasons)
+                     for ident, level, reasons in slice_states(run, errors))
+        if not run["slices"]:
+            lines.append("- none recorded")
+    return lines
+
+
 def report(run, errors, include_record=False):
     """Render the run as a readable dossier. Every record value is escaped as inert text."""
     def plain(value):
@@ -1138,7 +1949,17 @@ def report(run, errors, include_record=False):
     readiness = ("design-blocked (" + str(len(errors)) + " findings)") if errors else "design-ready (record consistency only)"
     impl_label = {"design-mode": "not applicable", "unverified": "unverified",
                   "recorded-checks-pass": "recorded checks pass"}[impl["state"]]
+    # Lead with what the design stitches: donor code kept on a code route versus ideas borrowed without code.
+    selected = [c for c in run["candidates"] if c["phase"] in ("selected", "design-reviewed")]
+    stitched = [c["id"] for c in selected if is_code_route(c)]
+    borrowed = [c["id"] for c in selected if not is_code_route(c)]
+    decided = {need for c in selected for need in needs_of(c)} | {
+        e["requirement"] for e in run.get("requirement_coverage", [])}
+    open_needs = [x["id"] for x in run["brief"]["requirements"] if x["id"] not in decided and in_scope(x)]
     lines = ["# Frankenmine dossier: " + plain(run.get("id", "invalid")), "",
+             "Stitched code units: " + str(len(stitched)) + " (" + joined(stitched) + ") · Borrowed ideas: " +
+             str(len(borrowed)) + " (" + joined(borrowed) + ")",
+             "Open needs: " + joined(open_needs), "",
              "Design readiness: " + readiness,
              "Implementation: " + impl_label + " — " + plain(impl["detail"]),
              "Schema " + plain(run.get("schema_version", "unknown")) + "; mode " + plain(run.get("mode", "unknown")) +
@@ -1157,6 +1978,8 @@ def report(run, errors, include_record=False):
     lines.extend("- Requirement " + plain(x["id"]) + ": " + plain(x["criterion"]) for x in brief["requirements"])
     lines.extend("- Non-goal: " + plain(x) for x in brief["non_goals"])
     lines.extend("- Constraint: " + plain(x) for x in brief["constraints"])
+    lines.extend(capability_lines(run, plain))
+    lines.extend(design_lines(run, plain, joined))
     lines.extend(["", "## Donor accounting", ""])
     for d in run["donors"]:
         lines.append("- " + plain(d["id"]) + " @ " + plain(d["revision"]) + ": " + plain(d["status"]) + " — " +
@@ -1164,8 +1987,8 @@ def report(run, errors, include_record=False):
                      ". Blind spots: " + joined(d["blind_spots"]))
     lines.extend(["", "## Evidence", ""])
     for e in run["evidence"]:
-        lines.append("- " + plain(e["id"]) + " [" + plain(e["kind"]) + "] " + plain(e["donor"]) + " " + plain(e["path"]) +
-                     " lines " + plain(e["start_line"]) + "–" + plain(e["end_line"]) + " — " + plain(e["scope"]) +
+        lines.append("- " + plain(e["id"]) + " [" + plain(e["kind"]) + "] " + plain(e["donor"]) + " " + plain(evidence_location(e)) +
+                     " — " + plain(e["scope"]) +
                      " (limits: " + plain(e["limitations"]) + ")")
     if run.get("supporting_evidence"):
         lines.extend(["", "Supporting evidence (weaker than source snapshots):", ""])
@@ -1190,7 +2013,17 @@ def report(run, errors, include_record=False):
     lines.extend(["## Contracts", ""])
     for c in run["candidates"]:
         rights = c["rights"]
-        lines.extend(["### " + plain(c["id"]) + ": " + plain(c["route"]) + "; design " + plain(c["phase"]) +
+        salvage = c.get("licence_salvage")
+        if salvage:
+            lines.extend(["### " + plain(c["id"]) + ": Build our own option", ""])
+            if salvage["route"] == "blocked":
+                lines.append("- Build our own blocked: " + plain(salvage["blocker"]) + " — " + plain(salvage["detail"]))
+            else:
+                lines.append("- Build our own (option, not selected reuse): " + plain(salvage["implementation_plan"]) +
+                             "; acceptance " + plain(salvage["acceptance"]) +
+                             "; negative control " + plain(salvage["negative_control"]))
+        heading = "- Original candidate: " if salvage else "### " + plain(c["id"]) + ": "
+        lines.extend([heading + plain(c["route"]) + "; design " + plain(c["phase"]) +
                       "; implementation " + plain(c["implementation"]), "",
                       "- Donor " + plain(c["donor"]) + ", unit " + plain(c["unit"]) + "; needs: " + joined(needs_of(c)),
                       "- Owner " + plain(c["owner"]) + "; caller " + plain(c["caller"]) + "; touches: " +
@@ -1203,6 +2036,12 @@ def report(run, errors, include_record=False):
                      plain(rights.get("category", "category not recorded")) + " — " + plain(rights["license"]) +
                      "; unit " + plain(rights["unit"]) + "; obligations: " + joined(rights["obligations"]) +
                      "; evidence: " + joined(rights["evidence"]) + "; rationale: " + plain(rights["rationale"]))
+        if is_code_route(c):
+            lines.append("- Reuse donor code: requires clearance for this route and retained dependencies.")
+        elif c["route"] == "reimplementation" and c.get("basis") == "idea":
+            lines.append("- Build our own: independent implementation from the idea; no donor material copied.")
+        if not is_code_route(c):
+            lines.append("- Reuse donor code: none on this route.")
         deltas = c.get("deltas", [])
         if deltas:
             counts = collections.Counter(x["status"] for x in deltas)
@@ -1220,13 +2059,14 @@ def report(run, errors, include_record=False):
                       "- Acceptance " + plain(c["acceptance"]) + "; negative control " + plain(c["negative_control"]) +
                       "; falsifier: " + plain(c["falsifier"]) + "; alternative: " + plain(c["alternative"]), ""])
     lines.extend(["## Requirement coverage", ""])
-    selected = [c for c in run["candidates"] if c["phase"] in ("selected", "design-reviewed")]
     for req in brief["requirements"]:
         covering = [c["id"] for c in selected if req["id"] in needs_of(c)]
         for entry in run.get("requirement_coverage", []):
             if entry["requirement"] == req["id"]:
                 covering += [x for x in entry["by"] if x not in covering]
-        lines.append("- " + plain(req["id"]) + ": " + (joined(covering) if covering else "not covered"))
+        lines.append("- " + plain(req["id"]) + ": " + (joined(covering) if covering else "not covered" if in_scope(req)
+                                                        else plain(req["disposition"]) + " (not required)"))
+    lines.extend(trace_lines(run, errors, plain, joined))
     lines.extend(["", "## Ownership", ""])
     lines.extend("- " + plain(x["key"]) + " → " + plain(x["owner"]) + ": " + plain(x["rationale"]) for x in run["ownership"])
     lines.extend(["", "## Interactions", ""])
@@ -1272,7 +2112,8 @@ def report(run, errors, include_record=False):
     lines.extend(["", "## Tests and receipts", ""])
     for t in run["tests"]:
         lines.append("- " + plain(t["id"]) + " (" + plain(t["purpose"]) + "): " + plain(t["status"]) + "; oracle " +
-                     plain(t["oracle"]) + ("; frozen" if t["frozen"] else "; NOT frozen") + " — " + plain(t["spec"]))
+                     plain(t["oracle"]) + ("; frozen" if t["frozen"] else "; NOT frozen") + " — " + plain(t["spec"]) +
+                     ("; proves " + joined(t["requirements"]) if t.get("requirements") else ""))
         receipts = sorted((r for r in run["receipts"] if r["test"] == t["id"]), key=lambda r: r.get("sequence") or 0)
         for r in receipts:
             lines.append("  - receipt " + ("#" + plain(r["sequence"]) + " " if "sequence" in r else "") + plain(r["id"]) +
@@ -1306,6 +2147,19 @@ def main(argv=None):
     p.add_argument("root", type=Path)
     p.add_argument("--revision", required=True)
     p.add_argument("--output", type=Path, required=True)
+    # 0.3.1 seam helpers (scripts/seams.py): static reads only, labelled heuristic or static, never a combined score.
+    p = sub.add_parser("inspect-js", help="heuristic JS/TS import scan (lexer-lite); no donor execution")
+    p.add_argument("root", type=Path)
+    p.add_argument("--revision", required=True)
+    p.add_argument("--output", type=Path, required=True)
+    p = sub.add_parser("seam-report", help="raw cut vector per unit from an inspect-python or inspect-js graph")
+    p.add_argument("graph", type=Path)
+    p.add_argument("--unit", action="append", required=True, help="graph file or folder; repeatable")
+    p.add_argument("--entry", action="append", default=[], help="entrypoint file for reachability; repeatable")
+    p.add_argument("--output", type=Path, required=True)
+    p = sub.add_parser("provenance-lint", help="check stitched files' SPDX and donor-pin headers against a manifest")
+    p.add_argument("dir", type=Path)
+    p.add_argument("--manifest", type=Path, required=True)
     for name in ("check", "report", "handoff"):
         p = sub.add_parser(name)
         p.add_argument("run", type=Path)
@@ -1363,6 +2217,10 @@ def main(argv=None):
             return 0 if result.get("ok", True) else 2
         if args.command == "init":
             run = skeleton()
+            # 0.3: a new record carries the capability map and designs blocks; their presence switches the design
+            # rules on, so records written before 0.3 keep their results (references/contracts.md, Designs).
+            # 0.3.2: and an empty unknowns block, whose presence switches the requirement-trace rules on.
+            run.update(capability_map=[], designs=[], unknowns=[])
             result = {"status": "created-incomplete", "path": str(args.output)}
             if args.decisions is not None:
                 run["donors"] = decision_donors(args.decisions)
@@ -1370,6 +2228,32 @@ def main(argv=None):
                 result["donors_registered"] = len(run["donors"])
             write_new(args.output, encode(run))
             print(encode(result), end="")
+            return 0
+        if args.command in ("inspect-js", "seam-report", "provenance-lint"):
+            import seams
+            if args.command == "provenance-lint":
+                result = seams.provenance_lint(args.dir, args.manifest)
+                print(encode(result), end="")
+                return 0 if result["status"] == "provenance-consistent" else 2
+            output = args.output.resolve()
+            refuse_package(output)
+            if output.exists():
+                raise ValueError("output already exists; choose a new path: " + str(output))
+            if args.command == "inspect-js":
+                result = seams.inspect_js(args.root, args.revision)
+                write_new(output, encode(result))
+                print(encode({"status": "static-inventory", "label": result["label"], "nodes": len(result["nodes"]),
+                              "edges": len(result["edges"]), "unresolved": len(result["unresolved"]),
+                              "omissions": len(result["omissions"]), "qualified": False, "path": str(output)}), end="")
+                return 0
+            graph_path = args.graph.resolve()
+            raw = read_bounded(graph_path)
+            result = seams.seam_report(parse_json_bytes(raw), args.unit, args.entry, graph_path=str(graph_path),
+                                       graph_sha256=digest(raw))
+            write_new(output, encode(result))
+            print(encode({"status": "seam-report", "label": result["label"], "units": len(result["units"]),
+                          "path": str(output), "scope": "raw cut vectors and a Pareto view; no combined score; "
+                                                        "hard blockers are the author's to judge"}), end="")
             return 0
         if args.command == "inspect-python":
             result = inspect_python(args.root, args.revision)

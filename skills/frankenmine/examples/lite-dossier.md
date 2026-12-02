@@ -1,6 +1,6 @@
 # &lt;Product&gt;: Frankenmine lite dossier
 
-> Lite: up to three donors, design only, one session. `scaffold-lite` writes this file with numbered rows; replace every prompt in angle brackets, let `stamp` fill the SHA-256 cells, and run `check-lite` until `lite-complete`. It names the checks lite skips and says when to move to the full tier. Write `none: <reason>` where nothing applies.
+> Lite: up to three donors, design only. Replace prompts, `stamp` hashes, then `check-lite` until `lite-complete`; it names skipped checks and escalation. Write `none: <reason>` where nothing applies.
 
 Date: &lt;...&gt;. Author: &lt;...&gt;.
 
@@ -24,6 +24,8 @@ Date: &lt;...&gt;. Author: &lt;...&gt;.
 | E1 | D1 | &lt;...&gt; | &lt;...&gt; | &lt;stamp&gt; |
 
 ## Lessons
+> Blocked/deferred donors and inspected exclusions need the [Excluded candidate table](../references/contracts.md#licence-salvage-023): build-own implementation plan and own tests, or named noncopyright blocker; a lesson alone is insufficient.
+
 | Lesson | Donor | Direction | Problem → mechanism (invariant) | Need or hypothesis | Evidence | Falsifier |
 | --- | --- | --- | --- | --- | --- | --- |
 | L1 | D1 | target-led | &lt;...&gt; | &lt;...&gt; | E1 | &lt;...&gt; |

@@ -1,19 +1,6 @@
-"""Speed round (2026-11-03): less hand-written record for the same checks.
+"""Authored speed-round checks for derived interaction pairs, concise pattern seams and review packets.
 
-A large full-tier run (Palette, 2026-11-03: 20 selected parts) wrote 194 interaction records, 169 of them
-"independent" pairs whose declared touches were disjoint, a fact `check` already computes. Its 19
-pattern-only parts each filled eleven seam dimensions that describe a code boundary no pattern crosses.
-
-1. Derived pairs: a selected pair whose declared, non-empty touches share no key (after key normalisation)
-   needs no interaction record. A pair that shares a key, or whose touches are missing or empty, still needs one.
-   `report` lists the derived pairs so a reader still sees every pair's disposition.
-2. Short seam: a selected pattern-only part needs seam.evidence plus seam.adaptation (the assumptions the
-   pattern relied on in the donor, and why they hold in the product); the full eleven-dimension seam stays
-   valid. Every other route keeps the full seam. Schema 1.0 stays frozen. `scaffold` writes the short stub
-   for pattern-only.
-
-Written red first against cae8888. Only this package's helpers run, on authored fixtures; every write stays
-under the results directory.
+Large synthesis records motivated removing derivable transcription while preserving validation.
 """
 import copy
 import json
