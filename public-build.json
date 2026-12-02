@@ -2,7 +2,7 @@
   "format": "skill-belt-public-build-1",
   "skills": {
     "adopt-adapt": {
-      "notes": "r24.2 scoped draft from canonical 7769cdc. Includes r24.1 identity/visibility salvage, Palette logging and a local-profile pointer within unchanged word ceilings. Private files match scripts/package.py, release.json is generated from edition bytes, and the public changelog and trigger cases remain explicit reviewed overlays. Formal behavior and multi-host qualification remain incomplete.",
+      "notes": "r24.7 scoped draft from canonical 406d214. Private resources remain excluded; public changelog and neutral trigger eval overlays are explicit; release.json is regenerated from edition bytes. Adds video evidence, independent build-own guidance and checker/wording enforcement. Formal behavioral and multi-host qualification remain incomplete.",
       "exclude": [
         "references/historical-findings.md",
         "references/profiles/aliases.json",
@@ -15,17 +15,21 @@
       ],
       "overlays": {
         "CHANGES.md": {
-          "base_sha256": "e0e1ad3df06d316156f57409ed01e97c295464dcfdf9dd07b5bbd565471bd190",
-          "reason": "Public r24.2 release notes retain the new r19-r24.2 mechanisms and historical public r18/r16 notes while omitting private project history and receipts."
+          "base_sha256": "c284c3ed47908850238495bae46cb4327f2a17fbb7fde263b6b25c875134ed6a",
+          "reason": "Re-derived r24.7 public release summary; omits private thread IDs, development paths, case keys and local review records. Retains historical public release notes and qualification limits."
         },
         "evals/trigger-evals.json": {
           "base_sha256": "752d857dbd0e19235a3e2135b271071f77b21b7eba2a9ebab35708fc2051cfa6",
           "reason": "Routing cases that name private projects, machine paths and a real directory are rewritten against the public profiles (generic, coding-workflow, frankenmine, westack, self); each case keeps its intent and expected routing logic. The skill's own PUBLIC_OVERLAYS declares this file as one the public build must replace."
+        },
+        "tests/test_westack_rename.py": {
+          "base_sha256": "367c11147ece0e0477a86e99f6a4f018e21bd7717b5085355831787e0b1a6824",
+          "reason": "Generalise one inherited comment about the private creation project; every executable line is unchanged."
         }
       }
     },
     "frankenmine": {
-      "notes": "Frankenmine 0.2.1 with Palette logging and shared local profile. Historical evidence omitted under the existing exclusions. Hash-pinned public adaptations preserve source provenance and package checks.",
+      "notes": "Frankenmine 0.3.4 from canonical 5d6c51f. Historical private evidence is omitted except the authored synthetic-run fixture. Changed overlays are re-derived from the requested source. Owner names and conversation quotations are omitted from release and test prose; executable checks are retained. Oracle receipt hash binding and uppercase commit-pin gaps remain documented.",
       "exclude": [
         "evidence/**",
         "!evidence/synthetic-run/**"
@@ -36,8 +40,8 @@
           "reason": "Points the omitted evidence/ receipts and the private install-sync instruction at a public-edition note. Keeps the four old-name release-note mentions its rename guard counts."
         },
         "README.md": {
-          "base_sha256": "fb21c8a8a159d64a567d2295e669963f0fcda6155fb4cabf5170f7fcbf77297e",
-          "reason": "Replaces links to the omitted evidence/ reviews with a statement that they are omitted, and notes that the design specification is a redacted public copy."
+          "base_sha256": "96b67e854a132de66645602dcc33ee8ac446c06d1d47c880cdb18b56cb071815",
+          "reason": "Replaces links to the omitted evidence/ reviews with a statement that they are omitted, and notes that the design specification is a redacted public copy. Re-derived against the requested release; current additions retained."
         },
         "evals/LIVE_AGENT_PROTOCOL.md": {
           "base_sha256": "e2115b37d2a87a0629fd9bf040198c5a9cb01815056608524619f62ce4da22fe",
@@ -60,12 +64,36 @@
           "reason": "Drops a private Library file ID and records the redacted specification's published bytes next to the supplied hash. Base is the CRLF bytes of the release commit; the overlay keeps CRLF."
         },
         "scripts/package.py": {
-          "base_sha256": "35aca896ec347b197a648ead42ee557047eda1a890ce1b2ad867b1b64c6622b3",
-          "reason": "Explicit expected-hash change for the redacted FRANKENMINE_DESIGN_SPEC.md; no other line changes."
+          "base_sha256": "4edf0ca97ff8e345213674fc8dfe99db5bc1a331989579bc7b6c3c8348b4057b",
+          "reason": "Explicit expected-hash change for the redacted FRANKENMINE_DESIGN_SPEC.md; no other line changes. Re-derived against the requested release; current additions retained."
         },
         "tests/westack_rename_tests.py": {
-          "base_sha256": "c4ca760f2245368b7535d69d4a6c43df6d92c2f28321b05575ed25c1919f1db6",
-          "reason": "Its allowlist rows name four receipts and review records under evidence/ that this edition omits (machine paths, private project names), so the rows are removed and the planted-receipt control targets BUILD_REPORT.md (4 counted mentions) instead of evidence/results.json. The scanner, every other row and every other control are unchanged."
+          "base_sha256": "a433e043bc1c03c62e9e429d9d4255e8c8e50ad3bcff6d258a02c5ab329e10db",
+          "reason": "Its allowlist rows name four receipts and review records under evidence/ that this edition omits (machine paths, private project names), so the rows are removed and the planted-receipt control targets BUILD_REPORT.md (4 counted mentions) instead of evidence/results.json. The scanner, every other row and every other control are unchanged. Re-derived against the requested release; current additions retained."
+        },
+        "CHANGELOG.md": {
+          "base_sha256": "3aa7093b0e1f28b4c29a968cb3f9309533fde77df0d786f72f998e3f5ff05c22",
+          "reason": "Neutral public release history omits owner names, private quotations, hand-off details, private research-ledger metadata and real Palette-run date/count/size statistics. Retains technical behavior, test history and known limits."
+        },
+        "tests/seam_playbook_tests.py": {
+          "base_sha256": "1260654ed1f438224498d94c201f835d829a13a33b1147569eaaf09d81a6f6aa",
+          "reason": "Anonymises the opening docstring and replaces the two private research-fingerprint wording pins with two exact public-edition provenance/disclosure phrases. All helper fixtures, behavioral assertions, negative controls and public donor pin assertions remain unchanged."
+        },
+        "tests/trace_tests.py": {
+          "base_sha256": "cee58c8ae8cac478b8a9c9d35e15ee51009f96e4874c64037b9fa71f14216f54",
+          "reason": "Only the opening module docstring is anonymised, removing owner name and private conversation quotation. All imports, fixtures, assertions, controls and executable test logic are unchanged."
+        },
+        "tests/seam_ledger_tests.py": {
+          "base_sha256": "087fb3e507dfcc697694a71b82f88cc2c5bbc61695ff25c4f4e86fff4ab2d5a1",
+          "reason": "Canonical frozen digest/count (36 files) verified before projecting exactly the fourteen declared evidence exclusions and two historical research overlays. Pins the derived public frozen digest and count; all frozen schemas/fixtures and digest assertion logic remain unchanged. No assertion is skipped."
+        },
+        "references/seam-playbook.md": {
+          "base_sha256": "244409f6f69e01dbb8860584639bcd25adc9c5c05d7863f0bb0d8d62ac206400",
+          "reason": "Omits two private research-artifact hash prefixes, internal research-record navigation and account-specific observation attribution. Retains every public donor pin/citation, attribution and qualification limit."
+        },
+        "tests/speed_round_tests.py": {
+          "base_sha256": "76e9e6e3e71a9feb57beb9aac055dea2546c7eea7370a1ac656d64a182aab2b4",
+          "reason": "Only the module docstring changes: omit private Palette-run date and aggregate statistics. Every executable fixture, assertion and control is unchanged."
         }
       }
     },

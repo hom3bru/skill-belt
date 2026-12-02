@@ -86,7 +86,9 @@ After an accepted plan is implemented, `outcome <run.json> --item <id> --result 
 
 ## Agent-surface, RE and hook ledger fields (checked by aa.py)
 - `ledger.donor_risks[]`: `{code, evidence, status, scope}`; codes in [due-diligence](due-diligence.md); evidence must cite `file:line` or a URL. Required when source `kind` is `skill|hook|mcp|agent-config|plugin` (may be `[]` after screening). A `present` risk forces ADAPT-with-prerequisite for live transfer and forbids whole-tool ADOPT when scope is whole/both.
-- `ledger.re_claims[]`: `{id, claim, status, scope, reported_as?, provenance{tool,version,sha256,options,label,decompiler?}, assertions, negative_controls, verified, legal_posture}` per [re-verification](re-verification.md). `verified:true` needs status `pass`, ≥1 assertion and ≥1 negative control; `campaign-pass` needs scope `campaign`; `decompiler:true` needs label `inferred`.
+- `ledger.re_claims[]`: `{id, claim, status, scope, reported_as?, provenance{tool,version,sha256,options,label,decompiler}, assertions, negative_controls, verified, legal_posture}` per [re-verification](re-verification.md). `verified:true` needs status `pass`, ≥1 assertion and ≥1 negative control; `campaign-pass` needs scope `campaign`; `decompiler:true` needs label `inferred`.
 - `ledger.hooks[]`: `{id, content_sha256, approved_sha256, approved_by, output_schema, env, approval_log, on_error, event?, max_iterations?, auto_answer?}` per [hook-intake](hook-intake.md).
 - `re_claims[]` optional `oracle_kind` (required when `verified`; recompile-only/self-roundtrip/fallback cannot verify) and `run_counts{total,skipped,failed}` + `skip_allowlist[]` (pass needs total>0, failed 0, one reason per skip). New donor-risk codes listed in [due-diligence](due-diligence.md).
 - `hooks[]` also needs `files[{path,sha256}]` (script + every loaded file), matching `approved_files{path: sha256}`, a valid regex `matcher` if present, and `decision_log: durable`. Donor-risk codes are listed in due-diligence.md.
+
+RED/UNKNOWN requires `build_own`/`build_own_blocker` on legacy unclassified rows ([contract](legal-build-own.md)).

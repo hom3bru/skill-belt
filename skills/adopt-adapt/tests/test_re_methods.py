@@ -13,7 +13,7 @@ def claim(method="matching-decompilation", **changes):
            "output": "Owned fixture output revision B", "baseline": "Owned fixture revision A",
            "contribution": "Reconstruction of fixture only", "distribution": "Owned synthetic code, no third-party assets",
            "legal_posture": "GREEN owned fixture",
-           "provenance": {"tool": "fixture-check", "version": "1", "sha256": "a" * 64, "options": "bounded", "label": "observed"},
+           "provenance": {"tool": "fixture-check", "version": "1", "sha256": "a" * 64, "options": "bounded", "label": "observed", "decompiler": False},
            "method_checks": {key: {"status": "pass", "evidence": "Fixture comparison plus wrong-result negative control"} for key in aa.RE_METHOD_CHECKS[method]}}
     if method == "other":
         row["method_reason"] = "Narrow parser investigation"

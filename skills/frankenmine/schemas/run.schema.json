@@ -50,6 +50,44 @@
               "criterion": {
                 "type": "string",
                 "minLength": 1
+              },
+              "cases": {
+                "type": "array",
+                "minItems": 1,
+                "uniqueItems": true,
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "positive",
+                    "boundary",
+                    "malformed",
+                    "missing",
+                    "conflict",
+                    "duplicate-reordered",
+                    "interruption-restart"
+                  ]
+                }
+              },
+              "proof": {
+                "type": "string",
+                "enum": [
+                  "unit",
+                  "integration",
+                  "product-path",
+                  "observed"
+                ]
+              },
+              "disposition": {
+                "type": "string",
+                "enum": [
+                  "in-scope",
+                  "out-of-scope",
+                  "deferred"
+                ]
+              },
+              "reason": {
+                "type": "string",
+                "minLength": 1
               }
             },
             "required": [
@@ -400,6 +438,78 @@
       "items": {
         "$ref": "#/$defs/artifact"
       }
+    },
+    "prior_record": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "path",
+        "sha256"
+      ],
+      "additionalProperties": false
+    },
+    "capability_map": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/capability"
+      }
+    },
+    "designs": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/design"
+      }
+    },
+    "unknowns": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/unknown"
+      }
+    },
+    "slices": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/slice"
+      }
+    },
+    "chosen_design": {
+      "type": "object",
+      "properties": {
+        "design": {
+          "type": "string",
+          "minLength": 1
+        },
+        "rationale": {
+          "type": "string",
+          "minLength": 1
+        },
+        "one_design_reason": {
+          "type": "string",
+          "minLength": 1
+        },
+        "same_scope_reason": {
+          "type": "string",
+          "minLength": 1
+        },
+        "slice_reason": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "design",
+        "rationale"
+      ],
+      "additionalProperties": false
     }
   },
   "required": [
@@ -484,7 +594,7 @@
       ],
       "additionalProperties": false
     },
-    "evidence": {
+    "source_evidence": {
       "type": "object",
       "properties": {
         "id": {
@@ -873,6 +983,31 @@
       ],
       "additionalProperties": false
     },
+    "licence_salvage": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "route": {"enum": ["reimplementation-idea", "pattern-only"]},
+            "implementation_plan": {"type": "string", "minLength": 1},
+            "acceptance": {"type": "string", "minLength": 1},
+            "negative_control": {"type": "string", "minLength": 1}
+          },
+          "required": ["route", "implementation_plan", "acceptance", "negative_control"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "route": {"const": "blocked"},
+            "blocker": {"enum": ["patent", "terms", "trademark", "hard-line"]},
+            "detail": {"type": "string", "minLength": 1}
+          },
+          "required": ["route", "blocker", "detail"],
+          "additionalProperties": false
+        }
+      ]
+    },
     "candidate": {
       "type": "object",
       "properties": {
@@ -1098,12 +1233,23 @@
             "minLength": 1
           }
         },
+        "licence_salvage": {
+          "$ref": "#/$defs/licence_salvage"
+        },
         "basis": {
           "type": "string",
           "enum": [
             "code",
             "idea"
           ]
+        },
+        "carried_from": {
+          "type": "string",
+          "minLength": 1
+        },
+        "code_reuse_declined": {
+          "type": "string",
+          "minLength": 1
         }
       },
       "required": [
@@ -1177,9 +1323,87 @@
             "not-run",
             "pass",
             "fail",
+            "inconclusive",
             "skipped",
             "blocked"
           ]
+        },
+        "requirements": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "cases": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": [
+              "positive",
+              "boundary",
+              "malformed",
+              "missing",
+              "conflict",
+              "duplicate-reordered",
+              "interruption-restart"
+            ]
+          }
+        },
+        "proof": {
+          "type": "string",
+          "enum": [
+            "unit",
+            "integration",
+            "product-path",
+            "observed"
+          ]
+        },
+        "claims": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "normalisation": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "properties": {
+              "field": {
+                "type": "string",
+                "minLength": 1
+              },
+              "rule": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "field",
+              "rule"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "ordering": {
+          "type": "string",
+          "enum": [
+            "ordered",
+            "unordered"
+          ]
+        },
+        "repeats": {
+          "type": "integer",
+          "minimum": 1
         }
       },
       "required": [
@@ -1190,6 +1414,104 @@
         "oracle_sha256",
         "frozen",
         "status"
+      ],
+      "additionalProperties": false
+    },
+    "unknown": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "question": {
+          "type": "string",
+          "minLength": 1
+        },
+        "affects": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "next_evidence": {
+          "type": "string",
+          "minLength": 1
+        },
+        "blocks": {
+          "type": "boolean"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "open",
+            "resolved"
+          ]
+        },
+        "resolution": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "id",
+        "question",
+        "affects",
+        "next_evidence",
+        "blocks",
+        "status"
+      ],
+      "additionalProperties": false
+    },
+    "slice": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "requirements": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "tests": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "allowed_unknowns": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "deferred": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "required": [
+        "id",
+        "requirements",
+        "tests"
       ],
       "additionalProperties": false
     },
@@ -1476,6 +1798,198 @@
       ],
       "additionalProperties": false
     },
+    "capability": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "capability": {
+          "type": "string",
+          "minLength": 1
+        },
+        "providers": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "properties": {
+              "donor": {
+                "type": "string",
+                "minLength": 1
+              },
+              "unit": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "donor",
+              "unit"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "similar",
+            "unique"
+          ]
+        },
+        "chosen": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "id",
+        "capability",
+        "providers",
+        "kind",
+        "chosen",
+        "reason"
+      ],
+      "additionalProperties": false
+    },
+    "design": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "starting_point": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "anchor-donor",
+                "product-shape",
+                "user-journey",
+                "scope-width"
+              ]
+            },
+            "detail": {
+              "type": "string",
+              "minLength": 1
+            },
+            "donor": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "kind",
+            "detail"
+          ],
+          "additionalProperties": false
+        },
+        "shape": {
+          "type": "string",
+          "minLength": 1
+        },
+        "shape_family": {
+          "type": "string",
+          "enum": [
+            "skill",
+            "cli",
+            "library",
+            "service",
+            "extension",
+            "app"
+          ]
+        },
+        "scope": {
+          "type": "string",
+          "enum": [
+            "narrow",
+            "medium",
+            "broad"
+          ]
+        },
+        "focus": {
+          "type": "string",
+          "minLength": 1
+        },
+        "leaves_out": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "parts": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "costs": {
+          "type": "object",
+          "properties": {
+            "dependencies": {
+              "type": "string",
+              "minLength": 1
+            },
+            "persistent_state": {
+              "type": "string",
+              "minLength": 1
+            },
+            "processes": {
+              "type": "string",
+              "minLength": 1
+            },
+            "maintenance": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "dependencies",
+            "persistent_state",
+            "processes",
+            "maintenance"
+          ],
+          "additionalProperties": false
+        },
+        "reason_against": {
+          "type": "string",
+          "minLength": 1
+        },
+        "shape_changes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "required": [
+        "id",
+        "starting_point",
+        "shape",
+        "scope",
+        "focus",
+        "leaves_out",
+        "parts",
+        "costs",
+        "reason_against"
+      ],
+      "additionalProperties": false
+    },
     "dimension": {
       "type": "object",
       "properties": {
@@ -1498,6 +2012,247 @@
         "name",
         "value",
         "direction"
+      ],
+      "additionalProperties": false
+    },
+    "evidence": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/source_evidence"
+        },
+        {
+          "$ref": "#/$defs/video_evidence"
+        }
+      ]
+    },
+    "video_evidence": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "type": {
+          "type": "string",
+          "const": "video-frame"
+        },
+        "donor": {
+          "type": "string",
+          "minLength": 1
+        },
+        "revision": {
+          "type": "string",
+          "minLength": 1
+        },
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "claimed",
+            "present"
+          ]
+        },
+        "observation": {
+          "type": "string",
+          "enum": [
+            "inventory",
+            "layout",
+            "motion",
+            "editorial-cut",
+            "narration"
+          ]
+        },
+        "scope": {
+          "type": "string",
+          "minLength": 1
+        },
+        "limitations": {
+          "type": "string",
+          "minLength": 1
+        },
+        "snapshot": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "video": {
+          "type": "object",
+          "properties": {
+            "clip": {
+              "type": "object",
+              "properties": {
+                "snapshot": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "sha256": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                }
+              },
+              "required": [
+                "snapshot",
+                "sha256"
+              ],
+              "additionalProperties": false
+            },
+            "parent_frame": {
+              "type": "object",
+              "properties": {
+                "snapshot": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "sha256": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                },
+                "clip_sha256": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                }
+              },
+              "required": [
+                "snapshot",
+                "sha256",
+                "clip_sha256"
+              ],
+              "additionalProperties": false
+            },
+            "timeline": {
+              "type": "object",
+              "properties": {
+                "timebase_num": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "timebase_den": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "origin_pts": {
+                  "type": "integer"
+                },
+                "duration_pts": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "start_pts": {
+                  "type": "integer"
+                },
+                "end_pts": {
+                  "type": "integer"
+                },
+                "frame_pts": {
+                  "type": "integer"
+                },
+                "frame_index": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "timebase_num",
+                "timebase_den",
+                "origin_pts",
+                "duration_pts",
+                "start_pts",
+                "end_pts",
+                "frame_pts",
+                "frame_index"
+              ],
+              "additionalProperties": false
+            },
+            "transform": {
+              "type": "object",
+              "properties": {
+                "parent_sha256": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                },
+                "crop": {
+                  "type": "object",
+                  "properties": {
+                    "x": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "y": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "width": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "height": {
+                      "type": "integer",
+                      "minimum": 1
+                    }
+                  },
+                  "required": [
+                    "x",
+                    "y",
+                    "width",
+                    "height"
+                  ],
+                  "additionalProperties": false
+                },
+                "rotation": {
+                  "type": "integer",
+                  "enum": [
+                    0,
+                    90,
+                    180,
+                    270
+                  ]
+                },
+                "scale": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "parent_sha256",
+                "crop",
+                "rotation",
+                "scale"
+              ],
+              "additionalProperties": false
+            },
+            "extraction": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "clip",
+            "parent_frame",
+            "timeline",
+            "transform",
+            "extraction"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "donor",
+        "revision",
+        "path",
+        "kind",
+        "observation",
+        "scope",
+        "limitations",
+        "snapshot",
+        "sha256",
+        "video"
       ],
       "additionalProperties": false
     }

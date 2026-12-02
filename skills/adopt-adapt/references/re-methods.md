@@ -51,7 +51,7 @@ The helper checks schema, count consistency and incompatible claims; evidence st
   "assertions": 0,
   "negative_controls": 0,
   "legal_posture": "UNKNOWN pending artifact-specific review",
-  "provenance": {"tool": "source-review", "version": "record reviewer version", "sha256": "0000000000000000000000000000000000000000000000000000000000000000", "options": "example only; replace hash with inspected artifact hash", "label": "inferred"},
+  "provenance": {"tool": "source-review", "version": "record reviewer version", "sha256": "0000000000000000000000000000000000000000000000000000000000000000", "options": "example only; replace hash with inspected artifact hash", "label": "inferred", "decompiler": false},
   "method_checks": {
     "recovered_baseline": {"status": "not-run", "evidence": "Pin upstream and establish baseline build"},
     "platform_semantics": {"status": "not-run", "evidence": "Compare pointer/layout and timing assumptions"},

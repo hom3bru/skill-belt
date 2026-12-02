@@ -18,8 +18,20 @@ REASONS = {"proposal", "unresolved", "research-lead", "no-benefit", "assumption-
            "net-burden", "policy", "already-covered"}
 NEGATIVE_REASONS = {"research-lead", "no-benefit", "assumption-mismatch", "net-burden", "policy"}
 PAYLOAD_KEYS = ("metric", "unit", "workload", "denominator", "sample_size", "baseline", "candidate")
+REPO_WORDS = {"repo", "repos", "repository", "repositories"}
+
+
+def canonical_kind(kind):
+    """One reading of a source kind for every rule: case, spacing and separators do not change it."""
+    key = re.sub(r"[^a-z0-9]+", "-", kind.strip().lower()).strip("-")
+    key = KIND_ALIASES.get(key, key)
+    return "repo" if key not in ROLES and set(key.split("-")) & REPO_WORDS else key
+
+
 METRIC_WORDS = re.compile(r"\b(?:costs?|cheaper|expensive|latency|faster|slower|tokens?|bytes?|memory|throughput|savings?|saves?|speed|improvement|accuracy)\b", re.I)
-NUMBER_UNIT = re.compile(r"([-+]?\d+(?:\.\d+)?)\s*(%|USD|dollars?|ms|milliseconds?|seconds?|tokens?|bytes?)\b|\$\s*(\d+(?:\.\d+)?)", re.I)
+NUMBER_UNIT = re.compile(r"([-+]?\d+(?:\.\d+)?)\s*(%|USD|dollars?|ms|milliseconds?|s|secs?|seconds?|mins?|minutes?|h|hrs?|hours?|tokens?|bytes?|[KMGT]i?B|x|times|-?fold)\b|\$\s*(\d+(?:\.\d+)?)", re.I)
+# Multipliers written as words carry a quantity with no digit to find.
+WORD_MULTIPLIER = re.compile(r"\b(?:twice|thrice|half|halves|halved|doubles?|doubled|triples?|tripled|(?:two|three|four|five|six|seven|eight|nine|ten)\s+times|(?:two|three|four|five|ten)-?fold)\b", re.I)
 # A percent sign has no trailing word boundary when followed by whitespace.
 PERCENT = re.compile(r"([-+]?\d+(?:\.\d+)?)\s*%")
 
@@ -107,7 +119,7 @@ def capture_urls(evidence, source, root, contained, context=None):
     if not origin.startswith(("http://", "https://")):
         origin = source.get("resolved_locator", source["locator"])
         # Repository-root relative references are resolved within that root, not its owner.
-        if KIND_ALIASES.get(source["kind"], source["kind"]) == "repo" and origin.startswith(("http://", "https://")):
+        if canonical_kind(source["kind"]) == "repo" and origin.startswith(("http://", "https://")):
             origin = origin.rstrip("/") + "/"
     origin = origin if origin.startswith(("http://", "https://")) else None
     if context is None:
@@ -192,7 +204,7 @@ def _artifact(node, source, context, root, contained, outstanding):
                 need(row["surface"] not in {"abstract", "metadata"}, "abstract-only evidence cannot establish paper method/results/limitations coverage")
             if role == "body":
                 need(row["surface"] != "metadata", "a metadata preview is not a body read")
-    kind = KIND_ALIASES.get(source["kind"], source["kind"])
+    kind = canonical_kind(source["kind"])
     missing_roles = [role for role in ROLES.get(kind, ("body",))
                      if coverage.get(role, {}).get("state") not in ({"read"} if role == "body" else {"read", "not-applicable"})]
     for role in missing_roles:
@@ -389,7 +401,7 @@ def _quantities(body, rows):
                                          + re.escape(row["unit"]) + r"(?!\w)", body, re.I)]
     if not rows and not METRIC_WORDS.search(body) and not any(m.group(3) for m in matches):
         return
-    if not percents and not matches and not declared:
+    if not percents and not matches and not declared and not WORD_MULTIPLIER.search(body):
         return
     rows = [r for r in rows if r["status"] != "unknown"]
     need(rows, "quantified cost/performance claim needs a measurement/estimate/reported receipt; keep unknown targets in the experiment")

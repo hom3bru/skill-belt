@@ -78,10 +78,22 @@ ISO_DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
 HTTP_URL = re.compile(r"https?://[^\s/]+\S*")
 
 
+EXTENSIONLESS_FILES = "Makefile|Dockerfile|LICENSE|README|NOTICE|CODEOWNERS|Gemfile|Procfile|Rakefile|Justfile"
+# A citation names a file (with an extension, or a well-known extensionless name) and a line from 1 up.
+FILE_LINE = re.compile(r"(?:^|[\s(\[`'\"])(?:[A-Za-z]:)?[\\/]?(?:[\w.\-]+[\\/])*(?:[\w\-]+(?:\.[\w\-]+)+|" + EXTENSIONLESS_FILES + r"):[1-9]\d*")
+CITED_URL = re.compile(r"https?://[^\s/]+\.[^\s/]+\S*")
+
+
+def agent_surface_kind(kind):
+    """True for a skill, hook, MCP server, plugin or agent config however the kind is written."""
+    words = {w[:-1] if len(w) > 3 and w.endswith("s") else w for w in re.split(r"[^a-z0-9]+", kind.lower()) if w}
+    return bool(words & (AGENT_SOURCE_KINDS - {"agent-config"})) or {"agent", "config"} <= words
+
+
 def check_donor_risks(ledger, source):
     risks = ledger.get("donor_risks")
     if risks is None:
-        require(source["kind"] not in AGENT_SOURCE_KINDS, "agent-surface donor requires ledger.donor_risks audit")
+        require(not agent_surface_kind(source["kind"]), "agent-surface donor requires ledger.donor_risks audit")
         return []
     require(isinstance(risks, list), "donor_risks must be a list")
     seen = set()
@@ -92,11 +104,13 @@ def check_donor_risks(ledger, source):
         seen.add(r["code"])
         require(r["status"] in {"present", "absent", "unknown"}, "donor_risk status must be present/absent/unknown")
         require(r["scope"] in {"whole", "mechanism", "both"}, "donor_risk scope invalid")
-        require(re.search(r":\d", r["evidence"]) or "://" in r["evidence"], "donor_risk evidence must cite file:line or a fetched URL")
+        require(FILE_LINE.search(r["evidence"]) or CITED_URL.search(r["evidence"]), "donor_risk evidence must cite file:line or a fetched URL")
     return [r for r in risks if r["status"] == "present"]
 
 
-def check_re_claims(ledger, executions=None):
+def check_re_claims(ledger, executions=None, explicit_decompiler=True):
+    """`explicit_decompiler` is the schema-3 rule: every claim says whether it rests on decompiler output.
+    Earlier schemas keep their contract, where only a volunteered `decompiler: true` is checked."""
     claims = ledger.get("re_claims", [])
     require(isinstance(claims, list), "re_claims must be a list")
     seen = set()
@@ -106,12 +120,16 @@ def check_re_claims(ledger, executions=None):
         seen.add(c["id"])
         require(c["status"] in RE_STATUSES, "re_claim status must come from the RE ladder")
         require(c["scope"] in RE_SCOPES, "re_claim scope must be unit/bounded/campaign")
-        if c.get("reported_as") == "campaign-pass":
-            require(c["scope"] == "campaign" and c["status"] == "pass", "bounded run cannot be reported as a campaign pass")
+        if "reported_as" in c:
+            require(nonempty(c["reported_as"]), "re_claim.reported_as must be nonempty text when present")
+            if "campaign" in c["reported_as"].lower():
+                require(c["scope"] == "campaign" and c["status"] == "pass", "bounded run cannot be reported as a campaign pass")
         prov = c.get("provenance")
         strings(prov, ("tool", "version", "sha256", "options", "label"), "re_claim.provenance")
         require(SHA256.fullmatch(prov["sha256"]), "re_claim provenance sha256 must be 64 lowercase hex")
         require(prov["label"] in RE_LABELS, "re_claim provenance label must be observed/derived/inferred")
+        if explicit_decompiler:
+            require(type(prov.get("decompiler")) is bool, "re_claim.provenance.decompiler must be true or false: say whether the claim rests on decompiler output (true requires label inferred; a tool's own confidence word is not this label)")
         if prov.get("decompiler") is True:
             require(prov["label"] == "inferred", "decompiler output must be labelled inferred")
         a, n = c.get("assertions"), c.get("negative_controls")
@@ -216,8 +234,11 @@ def check_re_method(claim):
 def check_hooks(ledger):
     hooks = ledger.get("hooks", [])
     require(isinstance(hooks, list), "hooks must be a list")
+    seen = set()
     for h in hooks:
         strings(h, ("id", "content_sha256", "approved_sha256", "approved_by", "output_schema", "env", "approval_log", "on_error"), "hook")
+        require(h["id"] not in seen, f"duplicate hook id: {h['id']}")
+        seen.add(h["id"])
         require(SHA256.fullmatch(h["content_sha256"]) and SHA256.fullmatch(h["approved_sha256"]), "hook hashes must be 64 lowercase hex")
         require(h["content_sha256"] == h["approved_sha256"], f"hook {h['id']} edited: approval revoked")
         # R5.2: Codex hashes config only (discovery.rs:768-794); adopt-adapt also hashes the script and every file it loads.
@@ -230,6 +251,7 @@ def check_hooks(ledger):
             require(approved.get(f["path"]) == f["sha256"], f"hook file {f['path']} changed or unapproved: approval revoked")
         require(set(approved) == {f["path"] for f in files}, "approved hook files differ from hashed files")
         if "matcher" in h:
+            require(nonempty(h["matcher"]), "hook matcher must be a nonempty pattern; an empty matcher matches everything")
             try:
                 re.compile(h["matcher"])
             except re.error:
@@ -240,8 +262,10 @@ def check_hooks(ledger):
         require(h["env"] == "allowlist", "hook env must be an allowlist")
         require(h["approval_log"] == "visible-named", "hook approvals must be logged visibly naming the hook")
         require(h["on_error"] in {"ask", "deny"}, "hook must not fail open")
-        require(h.get("auto_answer") is not True, "hook may not auto-answer user questions")
-        if h.get("event") == "Stop":
+        require("auto_answer" not in h or h["auto_answer"] is False, "hook may not auto-answer user questions (auto_answer must be false or absent)")
+        if "event" in h:
+            require(nonempty(h["event"]), "hook event must be nonempty text when present")
+        if "stop" in h.get("event", "").lower():
             require(type(h.get("max_iterations")) is int and h["max_iterations"] > 0, "stop hook needs a positive iteration cap")
 
 
@@ -552,6 +576,47 @@ def effective_flag(row, legal, label):
     return "YELLOW"
 
 
+def check_build_own(legal, decision):
+    """Blocked reuse never silently ends salvage, including legacy unclassified rows."""
+    parts = {p['id']: p for p in legal.get('parts', [])}
+    for row in (legal, *parts.values()):
+        if row['flag'] not in {'RED', 'UNKNOWN'}:
+            continue
+        label = 'legal ' + row.get('id', 'whole tool')
+        build = row.get('build_own')
+        blocker = row.get('build_own_blocker')
+        require(('build_own' in row) != ('build_own_blocker' in row),
+                f'{label}: requires build_own companion or build_own_blocker, exclusively')
+        if 'build_own_blocker' in row:
+            require(isinstance(blocker, dict), f'{label}: build_own_blocker must be an object')
+            strings(blocker, ('kind', 'basis'), label + ' blocker')
+            require(blocker['kind'] in {'patent', 'terms', 'trademark', 'hard-line'}, f'{label}: invalid blocker kind')
+            if legal['hard_line_hit']:
+                require(blocker['kind'] == 'hard-line', f'{label}: hard line must be named')
+            continue
+        require(not legal['hard_line_hit'], f'{label}: hard line forbids build_own')
+        require(isinstance(build, dict), f'{label}: build_own must be an object')
+        strings(build, ('legal_part', 'behavior', 'own_tests'), label + ' build_own')
+        require(build.get('no_copy') is True, f'{label}: build_own requires no_copy true (code/text/weights/assets)')
+        part = parts.get(build['legal_part'])
+        require(part is not None and part is not row, f'{label}: build_own must name a separate legal_part')
+        require(part['route'] in {'idea-only', 'clean-room'} and part['flag'] in {'GREEN', 'YELLOW'},
+                f'{label}: build_own requires a GREEN/YELLOW idea-only or clean-room part')
+        # A clean-room label does not clear assent or patent uncertainty either.
+        require(part.get('terms_restriction') in {'none', 'present', 'unknown'}, f'{label}: build_own needs terms_restriction')
+        if part['route'] == 'clean-room':
+            firewall = build.get('firewall')
+            strings(firewall, ('separation_evidence',), label + ' clean-room firewall')
+            require(firewall.get('implementer_unexposed') is True,
+                    f'{label}: clean-room firewall requires an implementer unexposed to source/tests')
+        if part.get('patent_signal') != 'none' or part['terms_restriction'] != 'none':
+            require(part['flag'] == 'YELLOW', f'{label}: build_own open patent/terms requires YELLOW')
+        if part['flag'] == 'YELLOW':
+            strings(build, ('prerequisite',), label + ' build_own')
+    if legal['flag'] in {'RED', 'UNKNOWN'}:
+        require(decision['whole_tool'] == 'DISCARD', 'whole-tool DISCARD required; tool only, not original build')
+
+
 def legal_basis(legal, decision):
     """Return (effective flag, part or None, route) governing a transfer: a named clean part, or the whole tool."""
     ident = decision.get("legal_part")
@@ -628,9 +693,18 @@ def refutation_text(row):
     return f"{row['target']} ({row['outcome']})" if isinstance(row, dict) else row
 
 
+GIT_HEAD_TIMEOUTS = (10, 30)  # seconds; a busy machine gets one longer second attempt
+
+
 def git_head(root):
-    result = subprocess.run(["git", "-C", str(root), "rev-parse", "HEAD"], capture_output=True, text=True, timeout=10, check=False)
-    return result.stdout.strip() if result.returncode == 0 else None
+    for seconds in GIT_HEAD_TIMEOUTS:
+        try:
+            result = subprocess.run(["git", "-C", str(root), "rev-parse", "HEAD"], capture_output=True, text=True, timeout=seconds, check=False)
+        except subprocess.TimeoutExpired:
+            continue
+        return result.stdout.strip() if result.returncode == 0 else None
+    # A missing HEAD must not be guessed: it would report a changed recipient where only the machine was slow.
+    raise Invalid(f"environment, not a record finding: git did not answer rev-parse HEAD for {root} within {sum(GIT_HEAD_TIMEOUTS)} seconds over {len(GIT_HEAD_TIMEOUTS)} attempts; rerun when the machine is less busy")
 
 
 def snapshot(root, paths):
@@ -736,7 +810,7 @@ def _checked_contract(record, root, live=True, complete=False):
         check_multi_recipient(record)
         contract = gates_module().check(record, Path(root), context, contained, complete=complete)
         return contract, context
-    except (Invalid, KeyError, TypeError, ValueError, OSError, subprocess.SubprocessError) as error:
+    except (Invalid, KeyError, TypeError, ValueError, AttributeError, IndexError, OSError, subprocess.SubprocessError) as error:
         raise Invalid(str(error) or type(error).__name__) from error
 
 
@@ -749,7 +823,7 @@ def validate(record, root, live=True, complete=False):
     try:
         contract_status(record, root, live, complete)
         return []
-    except (Invalid, KeyError, TypeError, ValueError, OSError, subprocess.SubprocessError) as error:
+    except (Invalid, KeyError, TypeError, ValueError, AttributeError, IndexError, OSError, subprocess.SubprocessError) as error:
         return [str(error) or type(error).__name__]
 
 
@@ -839,6 +913,7 @@ def _validate(record, root, live):
         if state != "READY":
             strings(item, ("reason",), "incomplete item")
             require("decision" not in item, "incomplete item cannot carry a verdict")
+            require("ledger" not in item or isinstance(item["ledger"], dict), f"item {item['id']}: ledger must be an object when present")
             continue
         source = sources[item["source"]]
         recipient = recipients[item["recipient"]]
@@ -850,7 +925,7 @@ def _validate(record, root, live):
         mapping = ledger.get("map")
         strings(mapping, ("provider", "content", "limitations"), "map")
         require(mapping["provider"] in {"codewiki", "deepwiki", "self-synthesized", "not-applicable"}, "map missing or incomplete; source must stay BLOCKED")
-        require(source["kind"] != "repo" or mapping["provider"] != "not-applicable", "repo requires an architecture map")
+        require(gates_module().canonical_kind(source["kind"]) != "repo" or mapping["provider"] != "not-applicable", "repo requires an architecture map")
         refs(mapping.get("evidence"), ev, "map.evidence", mapping["provider"] != "not-applicable")
         cov = ledger.get("coverage")
         require(isinstance(cov, dict) and cov.get("adequate") is True, "coverage is incomplete")
@@ -904,7 +979,7 @@ def _validate(record, root, live):
             require(ISO_DATE.match(src["accessed"]) is not None, "legal source accessed must start with an ISO date (YYYY-MM-DD)")
         present_risks = check_donor_risks(ledger, source)
         source_executions = {k: v for k, v in executions.items() if v["subject"] == source["id"]}
-        check_re_claims(ledger, source_executions)
+        check_re_claims(ledger, source_executions, explicit_decompiler=record["schema_version"] == 3)
         check_hooks(ledger)
         decision = item.get("decision")
         strings(decision, ("whole_tool", "result", "summary", "confidence", "next_step"), "decision")
@@ -931,6 +1006,7 @@ def _validate(record, root, live):
             raise Invalid("legal RED/UNKNOWN blocks transfer plan")
         if live_transfer and transfer_flag == "YELLOW":
             require(decision["result"] == "ADAPT-with-prerequisite", "YELLOW legal flag requires ADAPT-with-prerequisite")
+        check_build_own(legal, decision)
         if live_transfer:
             require(governing_route != "discard", "a legal route of discard cannot carry a transfer; name a clean part with its own lawful route")
             require(mechanism_value >= ADAPT_MIN_VALUE, "a transfer result needs mechanism_value >= 2; keep a lower-value clue as a promising lesson or DISCARD")
@@ -1342,7 +1418,14 @@ def _render_checked(record, contract):
         heading = _result_label(decision, frontier)
         if not frontier and decision.get("promising_check"):
             heading += f" (promising: {decision['promising_check']})"
-        lines.extend(["", f"<!-- aa:verdict:{ident} -->", f"### {text(heading)}", "", text(decision["summary"]), "", f"Whole tool: {text(decision['whole_tool'])}. Mechanism value: {text(decision['mechanism_value'])}/3.", f"Evidence confidence: {text(decision['confidence_level'])} — {text(decision['confidence'])}."])
+        for row in (ledger['legal'], *ledger['legal'].get('parts', [])):
+            if row.get('build_own'):
+                lines.append(f"Build our own: {text(row.get('id', 'whole tool'))}: {text(json.dumps(row['build_own'], ensure_ascii=False))}")
+            elif row.get('build_own_blocker'):
+                blocker = row['build_own_blocker']
+                lines.append(f"Build our own blocked — {text(blocker['kind'])}: {text(blocker['basis'])} ({text(row.get('id', 'whole tool'))})")
+        tool_label = 'DISCARD (tool only)' if decision['whole_tool'] == 'DISCARD' else decision['whole_tool']
+        lines.extend(["", f"<!-- aa:verdict:{ident} -->", f"### {text(heading)}", "", text(decision["summary"]), "", f"Whole tool: {text(tool_label)}. Mechanism value: {text(decision['mechanism_value'])}/3.", f"Evidence confidence: {text(decision['confidence_level'])} — {text(decision['confidence'])}."])
         flag, part, _ = legal_basis(ledger["legal"], decision)
         if part is not None:
             lines.append(f"Legal basis for transfer: part {text(part['id'])} ({text(flag)}, {text(part['route'])}) — {text(part['part'])}; {text(part['basis'])}. Whole-tool legal flag: {text(ledger['legal']['flag'])}.")
@@ -1884,7 +1967,7 @@ def main(argv=None):
                 _guard_checked(record, root, context)
                 print("Appended audit event; command assumes the named report was actually published.")
         return 0
-    except (Invalid, ValueError, KeyError, TypeError, OSError, subprocess.SubprocessError) as error:
+    except (Invalid, ValueError, KeyError, TypeError, AttributeError, IndexError, OSError, subprocess.SubprocessError) as error:
         print(f"ERROR: {error}", file=sys.stderr)
         return 2
 

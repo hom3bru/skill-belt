@@ -48,6 +48,8 @@ preserved through explicit private configuration.
 
 westack (then called estack) was renamed in 0.3.1, with no change in behaviour.
 
+The current public editions are adopt-adapt `3.0.0-grok-draft.r24.7` and Frankenmine `0.3.4`. Their [source pins and privacy adaptations](docs/provenance.md#public-edition-update-adopt-adapt-r247-and-frankenmine-034) preserve the distinction between package/helper checks and agent qualification.
+
 Each skill works independently. Loading a skill does not install a daemon, grant permissions, or authorize implementation or publication.
 
 ## Quick start

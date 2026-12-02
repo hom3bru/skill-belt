@@ -133,6 +133,8 @@ STALE_NAME_ALLOWED = (
     dict(path="skills/frankenmine/CHANGELOG.md", rule="5", max=2, pattern=_ANY_CASE,
          why="The rename entry names the other public project that owns the old names, and those names; "
              "Frankenmine's guard counts exactly two besides its one 'then called' note"),
+    dict(path="public-overlays/frankenmine/CHANGELOG.md", rule="5", max=2, pattern=_ANY_CASE,
+         why="The public overlay duplicates the same two historical project-name mentions as the published changelog"),
     # skills/westack: the keep list of the 0.3.1 source (its own tests/test_rename_guard.py), whole files first.
     dict(path=_WESTACK + "CHANGELOG.md", rule="2",
          why="Entries for versions released under the old name stay as written; the rename entry names it"),
