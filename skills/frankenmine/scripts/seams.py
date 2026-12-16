@@ -308,10 +308,18 @@ def find_imports(tokens, found):
             start, type_only = k + 1, False
             if is_name(nxt, "type") and not is_name(at(tokens, k + 2), "from") and not is_punct(at(tokens, k + 2), ","):
                 start, type_only = k + 2, True
+            kind = "type-import" if type_only else "import"
+            # A phase keyword can also be a default binding. Inspect the following
+            # tokens after comments have been removed, never the raw whitespace.
+            if is_name(nxt, "defer") and is_punct(at(tokens, k + 2), "*"):
+                start, kind = k + 2, "defer-import"
+            elif (is_name(nxt, "source") and is_name(at(tokens, k + 2))
+                  and is_name(at(tokens, k + 3), "from")):
+                start, kind = k + 2, "source-import"
             hit = scan_clause(tokens, start)
             if hit:
                 found.append(dict(specifier=tokens[hit[0]].value, line=t.line,
-                                  kind="type-import" if type_only else "import", names=clause_names(hit[1])))
+                                  kind=kind, names=clause_names(hit[1])))
         else:  # export … from
             start, type_only = k + 1, False
             if is_name(nxt, "type") and (is_punct(at(tokens, k + 2), "{") or is_punct(at(tokens, k + 2), "*")):
@@ -951,7 +959,37 @@ def shortest_chain(starts, goals, adjacency):
     return None
 
 
+def paths_from(starts, destinations, adjacency):
+    """One deterministic breadth-first pass for all requested destination units."""
+    pending = collections.defaultdict(list)
+    for unit, members in destinations.items():
+        for path in members:
+            pending[path].append(unit)
+    results = dict.fromkeys(destinations)
+    remaining = len(results)
+    parent = {s: None for s in sorted(starts)}
+    queue = collections.deque(parent)
+    while queue and remaining:
+        node = queue.popleft()
+        for unit in pending.get(node, ()):
+            if results[unit] is not None:
+                continue
+            chain, step = [], node
+            while step is not None:
+                chain.append(step)
+                step = parent[step]
+            results[unit] = chain[::-1]
+            remaining -= 1
+        for other in adjacency.get(node, ()):
+            if other not in parent:
+                parent[other] = node
+                queue.append(other)
+    return results
+
+
 def unit_files(unit, files):
+    if unit not in files:
+        unit = unit.replace("\\", "/")
     if unit in files:
         return [unit]
     prefix = unit.rstrip("/") + "/"
@@ -961,8 +999,10 @@ def unit_files(unit, files):
     return found
 
 
-def seam_report(graph, units, entries=(), graph_path=None, graph_sha256=None):
-    resolved = resolve_graph(graph)
+def seam_report(graph, units, entries=(), graph_path=None, graph_sha256=None, *, resolved=None,
+                comparisons=None):
+    if resolved is None:
+        resolved = resolve_graph(graph)
     files = resolved["files"]
     if not units:
         raise ValueError("name at least one --unit")
@@ -978,6 +1018,16 @@ def seam_report(graph, units, entries=(), graph_path=None, graph_sha256=None):
             table[key] = sorted(set(table[key]))
     components = strongly_connected(sorted(files), forward)
     tests = {f for f in files if TEST_PATH.search(f)}
+    # Keep original edge order even for a directory containing several files.
+    inbound, outbound = collections.defaultdict(list), collections.defaultdict(list)
+    for pos, edge in enumerate(resolved["edges"]):
+        inbound[edge["target"]].append(pos)
+        outbound[edge["source"]].append(pos)
+
+    def crossing(index, members, opposite):
+        positions = sorted(i for path in members for i in index[path])
+        return [resolved["edges"][i] for i in positions if resolved["edges"][i][opposite] not in members]
+
     out_external = collections.defaultdict(list)
     for x in resolved["external"]:
         out_external[x["source"]].append(x)
@@ -995,8 +1045,8 @@ def seam_report(graph, units, entries=(), graph_path=None, graph_sha256=None):
         member_set = set(members)
         sets[unit] = member_set
         closure = sorted(reach(members, forward))
-        incoming = [e for e in resolved["edges"] if e["target"] in member_set and e["source"] not in member_set]
-        outgoing = [e for e in resolved["edges"] if e["source"] in member_set and e["target"] not in member_set]
+        incoming = crossing(inbound, member_set, "source")
+        outgoing = crossing(outbound, member_set, "target")
         externals = [x for f in members for x in out_external[f]]
         closure_external = {x["package"]: x["stdlib"] for f in closure for x in out_external[f]}
         unresolved_unit = [x for f in members for x in out_unresolved[f]]
@@ -1071,8 +1121,33 @@ def seam_report(graph, units, entries=(), graph_path=None, graph_sha256=None):
             tests=dict(direct=[f for f in dependents_direct if f in tests],
                        transitive=[f for f in dependents if f in tests]),
             review=review))
-    chains = [dict(**{"from": a, "to": b, "chain": shortest_chain(sets[a], sets[b], forward)})
-              for a in units for b in units if a != b]
+    # Only build paths between units compared together. A union-wide Pareto
+    # ranking could hide a candidate that is relevant to one particular need.
+    by_unit = {u["unit"]: u for u in report_units}
+    requested = collections.defaultdict(dict)
+    for group in comparisons if comparisons is not None else [units]:
+        for a in group:
+            for b in group:
+                if a != b:
+                    requested[a][b] = sets[b]
+    paths = {a: paths_from(sets[a], targets, forward) for a, targets in requested.items()}
+
+    def comparison(group):
+        chains = []
+        for a in group:
+            for b in group:
+                if a == b:
+                    continue
+                chains.append({"from": a, "to": b, "chain": paths[a][b]})
+        return _compare_units(graph, resolved, [by_unit[u] for u in group], chains, graph_path, graph_sha256)
+
+    if comparisons is not None:
+        return [comparison(group) if group else None for group in comparisons]
+    return comparison(units)
+
+
+def _compare_units(graph, resolved, report_units, chains, graph_path, graph_sha256):
+    files = resolved["files"]
     dominated = {}
     for a in report_units:
         for b in report_units:

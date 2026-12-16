@@ -70,7 +70,13 @@ def validate():
                 # 0.3.2: requirement-to-test trace, acceptance profiles, unknowns, slices and inconclusive results.
                 "tests/trace_tests.py",
                 # 0.3.4: rules the documents stated that held only for one spelling or one record shape.
-                "tests/enforcement_tests.py"]
+                "tests/enforcement_tests.py",
+                # 0.3.5: lessons from making adopt-adapt faster (skill-dna report 2026-12-06, section 2).
+                "tests/speed_lessons_tests.py", "scripts/source_review.py", "scripts/fit.py",
+                "tests/fit_tests.py", "references/fit.md", "scripts/interactions.py",
+                "scripts/symbols.py", "scripts/extraction.py", "tests/composition_tests.py",
+                "references/composition.md", "scripts/discovery_batch.py", "tests/batch_tests.py",
+                "references/batch.md"]
     errors = ["Missing " + x for x in required if not (ROOT / x).is_file()]
     for name, sha in SOURCE_HASHES.items():
         source = ROOT / "research" / name

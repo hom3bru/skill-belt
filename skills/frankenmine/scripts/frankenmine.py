@@ -560,8 +560,10 @@ def licence_exclusion(rights, reason):
 
 # Rights that let a part keep donor code. A part on another route then says why it stitches none.
 CODE_RIGHTS = ("licensed-reuse", "permission")
-# Conservative reason detection: refuse only a reason that rests on domain or purpose labels alone. Any concrete
-# incompatibility word lets it through; review still judges whether the stated incompatibility is real.
+# Conservative reason detection: refuse only a reason that rests on domain or purpose labels alone. A concrete
+# incompatibility word lets it through, except in a reason that opens with a label for what the source is or does
+# (stereotype_reason, 0.3.5): that one needs file:line evidence, or no open need / coverage by another part. Review
+# still judges whether the stated incompatibility is real.
 _DOMAIN_REASON = re.compile(
     r"\b(?:domains?|purposes?|unrelated|irrelevant|not\s+relevant|off[\s-]?topic|use[\s-]?cases?|"
     r"(?:different|other|another|wrong|separate)\s+(?:product|category|field|area|industry|sector|genre|niche|"
@@ -583,6 +585,92 @@ _CONCRETE_WORDS = "|".join(["api", "abi", "ffi", "wasm", "state", "states", "sta
                            sorted({n for names in LANGUAGE_BY_EXTENSION.values() for n in names
                                    if n.isalpha() and len(n) >= 4}))
 _CONCRETE_REASON = re.compile(r"\b(?:" + _CONCRETE_STEMS + r")|\b(?:" + _CONCRETE_WORDS + r")\b", re.I)
+# 0.3.5: a label for what a source is or does is a stereotype, not a mismatch. "Cypress is a browser test framework" and
+# "Radar fetches feeds, not signed archives" lost real findings in the 2026-12 speed review, and both passed the domain
+# check: the first names no domain word, and concrete words such as "browser" and "test" do not rescue a label. The whole
+# reason that opens with such a label passes only with file:line evidence of the mismatch, or no open need / coverage.
+# Words are whitespace-free tokens joined by mandatory whitespace, so the pattern cannot backtrack exponentially. A
+# word may hold inner dots (radar.fetch, v1.2) but not a sentence-final one, so "framework. Our ..." ends the clause.
+_WORD = r"[\w@/+#'-]+(?:\.[\w@/+#'-]+)*"
+_CLAUSE_END = (r"(?=\s*(?:[;:,!?()\[\]–—]|\.(?:\s|$)|\s-\s|$)|\s+(?:so|because|since|as|and|but|which|that|while|"
+               r"whereas|thus|hence|therefore|though|although|yet)\b)")
+_STEREOTYPE = re.compile(
+    # "Cypress is a browser test framework", "X is a <domain> tool", "X is not a Y": an identity label.
+    r"^(?:" + _WORD + r"\s+){0,4}?(?:is|are|was|were)\s+(?:not\s+)?"
+    r"(?:(?:just|only|merely|mainly|mostly|primarily|basically|essentially|simply|really|purely)\s+)?"
+    r"an?\s+" + _WORD + r"(?:\s+" + _WORD + r"){0,7}?" + _CLAUSE_END +
+    # "Radar fetches feeds, not signed archives": a contrast label in the opening clause. Words cannot cross a
+    # clause mark, so a long opening clause ("Radar fetches RSS and Atom feeds over plain HTTP, not ...") still counts.
+    r"|^(?:" + _WORD + r"\s+){0,11}?" + _WORD + r"\s*,\s*not\s+" + _WORD, re.I)
+# Markdown emphasis and quotes around a name, and a leading disposition ("Rejected:"), do not hide a label.
+_LABEL_MARKUP = re.compile("[`\"*_“”]")
+_DISPOSITION_PREFIX = re.compile(r"^[A-Za-z][\w-]*\s*:\s+")
+# File:line evidence: the extension starts with a letter, so a version or ratio ("v12.3:1") is not a citation.
+_FILE_LINE = re.compile(r"[\w./\\-]+\.[A-Za-z][A-Za-z0-9]{0,7}:\d+|#L\d+", re.I)
+_NEED_OR_COVERAGE = re.compile(r"no\s+open\s+need|not\s+needed|unneeded|unnecessar|already\s+cover|covered\s+by|"
+                               r"duplicat|redundan|overlap", re.I)
+# A negation in the three words before a need or coverage phrase ("does not overlap", "unrelated to any duplicate")
+# denies it, so it is not a need or coverage reason.
+_NEGATION = re.compile(r"\b(?:not|no|never|any|without|nor)\b|n't\b", re.I)
+
+
+def stereotype_reason(text):
+    """True when a reason opens by labelling what a source is or does ('X is a Y', 'X does A, not B')."""
+    flat = " ".join((text or "").replace("’", "'").replace("‘", "'").split())
+    flat = _DISPOSITION_PREFIX.sub("", _LABEL_MARKUP.sub("", flat), count=1)
+    return bool(_STEREOTYPE.match(flat))
+
+
+def need_or_coverage(text):
+    """True when a reason says, without negating it, that no open need requires the part or another part covers it."""
+    flat = (text or "").replace("’", "'").replace("‘", "'")
+    for match in _NEED_OR_COVERAGE.finditer(flat):
+        # A negation in an earlier clause does not negate this need or coverage reason.
+        clause = re.split(r"[.;:!?]", flat[:match.start()])[-1]
+        if not _NEGATION.search(" ".join(clause.split()[-3:])):
+            return True
+    return False
+
+
+SEARCH_OUTCOMES = ("results", "none", "error")
+_RISK_EVIDENCE = re.compile(_FILE_LINE.pattern + r"|https?://\S+", re.I)
+
+
+def donor_risk_errors(donor, candidates, errors):
+    """0.3.5: the optional per-donor risk record, in adopt-adapt's donor-risk shape {code, evidence, status, scope}.
+    Evidence cites file:line or a URL. A present risk forbids taking that donor as a dependency, as adopt-adapt forbids
+    ADOPT; another route must carry the fix in its seam, which review judges. A missing field means not screened; an
+    empty list would read as neither, so a screen lists each code it checked, absent ones included."""
+    if "risks" in donor and not donor["risks"]:
+        errors.append(donor["id"] + ": risks is empty; list each screened code, absent ones included, or omit risks "
+                      "if the donor was not screened")
+    for index, risk in enumerate(donor.get("risks", [])):
+        where = donor["id"] + ": risks[" + str(index) + "] " + risk["code"]
+        if not _RISK_EVIDENCE.search(risk["evidence"]):
+            errors.append(where + ": evidence must cite file:line or a URL")
+        if risk["status"] == "present":
+            for c in candidates:
+                if (c["donor"] == donor["id"] and c["phase"] in ("selected", "design-reviewed") and
+                        c["route"] == "dependency"):
+                    errors.append(c["id"] + ": donor " + donor["id"] + " has present risk " + risk["code"] +
+                                  "; a dependency takes it as-is, so choose a route that removes the risk and "
+                                  "record the fix in the seam")
+
+
+def search_outcome_errors(item, sid, errors):
+    """0.3.5 query ledger: every logged search says what came back. A query that found nothing or failed stays a row
+    (outcome none or error), so a claimed search can be told from one that silently failed. A row written before 0.3.5
+    has no outcome: it still loads and reports, and check names the field to add."""
+    outcome = item.get("outcome")
+    if outcome is None:
+        errors.append(sid + ": record outcome (results, none or error; 0.3.5); keep a query that found nothing or "
+                      "failed as its own row")
+    elif outcome == "results" and not item.get("considered"):
+        errors.append(sid + ": outcome results needs the sources considered; a query that found nothing is outcome "
+                      "none")
+    elif outcome in ("none", "error") and item.get("chosen"):
+        errors.append(sid + ": outcome " + outcome + " cannot choose a source; log the query that found it as its "
+                      "own row")
 
 
 def declined_reason_issue(reason):
@@ -597,6 +685,10 @@ def declined_reason_issue(reason):
         return "placeholder reason; " + concrete
     if _DOMAIN_REASON.search(text) and not _CONCRETE_REASON.search(text):
         return "domain or purpose mismatch alone is not a reason; " + concrete
+    if stereotype_reason(text) and not _FILE_LINE.search(text) and not need_or_coverage(text):
+        return ("a label for what the source is or does ('X is a Y', 'X does A, not B') is a stereotype, not a "
+                "reason; cite the concrete mismatch with file:line evidence, or say " +
+                options.split(", or that ", 1)[1])
     return None
 
 
@@ -892,6 +984,20 @@ def trace_errors(run, by, prior_requirements, errors):
                               "and cannot be allowed")
 
 
+def measured_impact(run, root):
+    import fit
+    ref = run["impact"]
+    data = local_bytes(root, ref["path"])
+    if digest(data) != ref["sha256"]:
+        raise ValueError("measurement hash mismatch")
+    record = parse_json_bytes(data)
+    selected = {c["id"] for c in run["candidates"] if c["phase"] in ("selected", "design-reviewed")}
+    artifacts = {a["path"]: a["sha256"] for a in run.get("artifacts", [])}
+    if not artifacts or not isinstance(record, dict) or record.get("artifacts") != artifacts:
+        raise ValueError("measurements must bind to current product artifacts")
+    return fit.impact(record, selected)
+
+
 def check(run, root):
     errors = record_schema_errors(run)
     if errors:
@@ -932,6 +1038,19 @@ def check(run, root):
             errors.append(label + ": " + str(exc))
             return None
 
+    if "source_review" in run:
+        import source_review
+        try:
+            source_review.checked(run, root)
+        except (OSError, ValueError, RecursionError) as exc:
+            errors.append("source review: " + str(exc))
+        if run["mode"] == "implementation" and "impact" not in run:
+            errors.append("source-reviewed implementation needs paired impact measurements")
+    if "impact" in run:
+        try:
+            measured_impact(run, root)
+        except (OSError, ValueError, RecursionError) as exc:
+            errors.append("impact: " + str(exc))
     placeholder_errors(brief, "brief", errors)
     for ev in run["evidence"]:
         refs([ev["donor"]], "donors", ev["id"])
@@ -1001,6 +1120,7 @@ def check(run, root):
         if d["status"] == "queued":
             errors.append(d["id"] + ": donor still queued")
         placeholder_errors(d, "donors[" + d["id"] + "]", errors)
+        donor_risk_errors(d, run["candidates"], errors)
         if d["status"] == "reviewed":
             mine = [x for x in run["discoveries"] if x["donor"] == d["id"]]
             if {x["direction"] for x in mine} != {"target-led", "donor-led"}:
@@ -1021,7 +1141,10 @@ def check(run, root):
             errors.append(clue["id"] + ": unknown target need/hypothesis")
         placeholder_errors(clue, "discoveries[" + clue["id"] + "]", errors)
     for item in group["discovery_searches"]:
-        placeholder_errors(item, "discovery_searches[" + item["id"] + "]", errors)
+        sid = "discovery_searches[" + item["id"] + "]"
+        # The outcome word "none" is a value, not a placeholder.
+        placeholder_errors({k: v for k, v in item.items() if k != "outcome"}, sid, errors)
+        search_outcome_errors(item, sid, errors)
     marks = list(scaffold_marks(run))
     if marks:
         errors.append("scaffold placeholders remain (" + str(len(marks)) + " values, first at " + marks[0] +
@@ -1044,11 +1167,33 @@ def check(run, root):
                 errors.append("prior_record: not a valid run record (" + shape[0] + ")")
                 prior = None
         if prior is not None:
+            old = prior.get("source_review", {}).get("findings", [])
+            current = {x["id"]: x for x in run.get("source_review", {}).get("findings", [])}
+            for finding in old:
+                if current.get(finding["id"], {}).get("mechanism") != finding["mechanism"]:
+                    errors.append("dropped or changed prior mechanism " + finding["id"])
             prior_ids = {p["id"] for p in prior["candidates"]}
             prior_seams = {p["id"]: p for p in prior["candidates"] if is_code_route(p)}
             prior_designs = [d["id"] for d in prior.get("designs", [])]
             prior_requirements = [r["id"] for r in prior["brief"]["requirements"]]
             prior_traced = uses_trace(prior)
+            # 0.3.5: the query ledger is append-only across revisions, failed and empty queries included.
+            # A kept row keeps what it logged: a prior row with an outcome keeps that outcome, and every prior row keeps
+            # its source, query and date, so a failed query cannot be rewritten into a successful one. A row written
+            # before 0.3.5 may gain its outcome.
+            current_searches = {s["id"]: s for s in group["discovery_searches"]}
+            for s in prior.get("discovery_searches", []):
+                now = current_searches.get(s["id"])
+                if now is None:
+                    errors.append("discovery search " + s["id"] + " from prior_record was dropped; keep every logged "
+                                  "query, including ones that found nothing or failed")
+                    continue
+                fields = ("outcome", "source", "query", "date") if "outcome" in s else ("source", "query", "date")
+                changed = [f for f in fields if now.get(f) != s.get(f)]
+                if changed:
+                    errors.append("discovery search " + s["id"] + " from prior_record changed its " +
+                                  ", ".join(changed) + "; a logged query keeps what it logged, so log a rerun as "
+                                  "a new row")
     for c in run["candidates"]:
         for pid in prior_seams:
             if pid in (c["id"], c.get("carried_from")):
@@ -1935,7 +2080,7 @@ def trace_lines(run, errors, plain, joined):
     return lines
 
 
-def report(run, errors, include_record=False):
+def report(run, errors, include_record=False, root=None):
     """Render the run as a readable dossier. Every record value is escaped as inert text."""
     def plain(value):
         # Donor-controlled fields must remain inert text in a rendered dossier.
@@ -1969,6 +2114,36 @@ def report(run, errors, include_record=False):
     lines.extend("- " + plain(item) for item in errors)
     if not errors:
         lines.append("- No structural/readiness errors detected.")
+    if "source_review" in run:
+        lines.extend(["", "## Mechanism decisions", ""])
+        for row in run["source_review"]["findings"]:
+            lines.append("- " + plain(row["mechanism"]) + " (" + plain(row["evidence"]) + ") " +
+                         plain(row["action"]) + " " + plain(row.get("candidate", row.get("reason", ""))))
+    if "impact" in run and root is not None and not errors:
+        lines.extend(["", "## Paired impact (positive deltas improve)", ""])
+        for metric, result in measured_impact(run, root)["metrics"].items():
+            for group in ("vs", "marginal", "standalone", "interaction"):
+                if group not in result:
+                    continue
+                rows = {"combined": result[group]} if group == "interaction" else result[group]
+                for part, row in rows.items():
+                    lines.append("- " + plain(metric) + " " + group + " " + plain(part) +
+                                 " mean " + plain(row["mean"]) + ", worst " + plain(row["worst"]) +
+                                 ", losses " + joined(row["losses"]))
+            analysis = result["attribution"]
+            if analysis:
+                lines.append("- Attribution " + plain(analysis["method"]) + ", measured " +
+                             str(analysis["measured"]) + "/" + str(analysis["possible"]) + " subsets")
+                for part, obs in analysis.get("contributions", {}).items():
+                    lines.append("- " + plain(part) + " average contribution " + plain(obs["mean"]) +
+                                 ", losses " + joined(obs["losses"]))
+                for pair in analysis["pairs"]:
+                    lines.append("- " + joined(pair["parts"]) + " interaction range " +
+                                 plain(pair["weakest"]["delta"]) + " to " + plain(pair["strongest"]["delta"]) +
+                                 ", contexts " + str(pair["contexts"]) + "/" + str(pair["possible"]) +
+                                 ", reversals " + joined(pair["reversals"]))
+    elif "source_review" in run:
+        lines.append("Product benefit unverified here. Inspect evidence and paired comparisons.")
     brief = run["brief"]
     lines.extend(["", "## Brief", "",
                   "- Outcome: " + plain(brief["outcome"]), "- Users: " + plain(brief["users"]),
@@ -1984,7 +2159,10 @@ def report(run, errors, include_record=False):
     for d in run["donors"]:
         lines.append("- " + plain(d["id"]) + " @ " + plain(d["revision"]) + ": " + plain(d["status"]) + " — " +
                      plain(d["reason"]) + ". Languages: " + joined(d["languages"]) + ". Scope: " + plain(d["scope"]) +
-                     ". Blind spots: " + joined(d["blind_spots"]))
+                     ". Blind spots: " + joined(d["blind_spots"]) + (
+                         ". Risks: " + "; ".join(plain(r["code"]) + " " + plain(r["status"]) + " (" +
+                                                 plain(r["evidence"]) + "; scope " + plain(r["scope"]) + ")"
+                                                 for r in d["risks"]) if d.get("risks") else ""))
     lines.extend(["", "## Evidence", ""])
     for e in run["evidence"]:
         lines.append("- " + plain(e["id"]) + " [" + plain(e["kind"]) + "] " + plain(e["donor"]) + " " + plain(evidence_location(e)) +
@@ -2084,7 +2262,8 @@ def report(run, errors, include_record=False):
         lines.extend(["", "## Donor search", ""])
         for s in run["discovery_searches"]:
             lines.append("- " + plain(s["id"]) + " (" + plain(s["date"]) + ") " + plain(s["source"]) +
-                         (" — query: " + plain(s["query"]) if "query" in s else "") + "; considered: " +
+                         (" — query: " + plain(s["query"]) if "query" in s else "") + "; outcome: " +
+                         plain(s.get("outcome", "not recorded")) + "; considered: " +
                          joined(s["considered"]) + "; chosen: " + joined(s.get("chosen", [])) + "; rejected: " +
                          joined(s.get("rejected", [])) + " — " + plain(s["reason"]))
     lines.extend(["", "## Alternatives and decision", ""])
@@ -2189,8 +2368,97 @@ def main(argv=None):
         p.add_argument(flag, required=True, type=Path if flag == "--output" else str)
     p.add_argument("--source-language", help="defaults to the donor's first language")
     p.add_argument("--basis", choices=("code", "idea"), help="reimplementation only: rewritten from code, or from the idea")
+    p = sub.add_parser("discover", help="shortlist boundaries from a Python or JS graph")
+    p.add_argument("graph", type=Path)
+    p.add_argument("--need", required=True)
+    p.add_argument("--limit", type=int, default=6)
+    p.add_argument("--report", action="store_true", help="include cut vectors in the same pass")
+    p = sub.add_parser("discover-batch", help="share one inventory across up to 32 distinct needs")
+    p.add_argument("graph", type=Path)
+    p.add_argument("--need", action="append", required=True)
+    p.add_argument("--limit", type=int, default=6)
+    p.add_argument("--report", action="store_true")
+    p.add_argument("--output", type=Path, help="save compact details to a new local file")
+    p.add_argument("--previous", type=Path)
+    p.add_argument("--previous-sha256")
+    p = sub.add_parser("show-discovery", help="read a single need or unit from a saved discovery batch")
+    p.add_argument("batch", type=Path)
+    p.add_argument("--sha256", required=True)
+    view = p.add_mutually_exclusive_group(required=True)
+    view.add_argument("--need")
+    view.add_argument("--unit")
+    p = sub.add_parser("stage-edit", help="apply exact anchors to a new staged file")
+    p.add_argument("source", type=Path)
+    p.add_argument("spec", type=Path)
+    p.add_argument("--output", type=Path, required=True)
+    p = sub.add_parser("stage-symbol", help="edit a named function in a new file")
+    p.add_argument("source", type=Path)
+    p.add_argument("spec", type=Path)
+    p.add_argument("--output", type=Path, required=True)
+    p = sub.add_parser("extract-unit", help="review or stage a pinned import closure")
+    p.add_argument("root", type=Path)
+    p.add_argument("graph", type=Path)
+    p.add_argument("--sha256", required=True)
+    p.add_argument("--unit", action="append", required=True)
+    p.add_argument("--output", type=Path)
+    p = sub.add_parser("impact-plan", help="freeze complete subsets or reproducible addition orders")
+    p.add_argument("--part", action="append", required=True)
+    p.add_argument("--budget", type=int, required=True)
+    p.add_argument("--seed", type=int, required=True)
+    p.add_argument("--pair", nargs=2, action="append", default=[], help="reserve a high-risk pair first")
+    p = sub.add_parser("impact", help="compare paired ablations against baselines")
+    p.add_argument("measurements", type=Path)
+    p = sub.add_parser("audit-reads", help="plan or reconcile critical source reads")
+    p.add_argument("run", type=Path)
+    p.add_argument("--log", action="append", type=Path, default=[])
+    p.add_argument("--output", type=Path)
     args = parser.parse_args(argv)
     try:
+        if args.command in ("discover-batch", "show-discovery"):
+            import discovery_batch
+            try:
+                result = discovery_batch.command(args)
+            except (AttributeError, IndexError, KeyError, TypeError) as exc:
+                raise ValueError("invalid discovery data: " + str(exc)) from exc
+            print(encode(result), end="")
+            return 0
+        if args.command == "stage-symbol":
+            import symbols
+            print(encode(symbols.stage(args.source, load_json(args.spec), args.output)), end="")
+            return 0
+        if args.command == "extract-unit":
+            import extraction
+            result = extraction.extract(args.root, args.graph, args.sha256, args.unit, args.output)
+            print(encode(result), end="")
+            return 2 if result["status"] == "blocked" else 0
+        if args.command == "impact-plan":
+            import interactions
+            print(encode(interactions.plan(args.part, args.budget, args.seed, args.pair)), end="")
+            return 0
+        if args.command in ("impact", "discover", "stage-edit"):
+            import fit
+            if args.command == "impact":
+                result = fit.impact(load_json(args.measurements))
+            elif args.command == "stage-edit":
+                result = fit.stage(args.source, load_json(args.spec), args.output)
+            else:
+                result = fit.discover(load_json(args.graph), args.need, args.limit, args.report)
+            print(encode(result), end="")
+            return 0
+        if args.command == "audit-reads":
+            import source_review
+            run = load_json(args.run)
+            problems = record_schema_errors(run)
+            if problems:
+                raise ValueError(problems[0])
+            proof, pending = source_review.audit(run, args.run.parent, args.log)
+            result = dict(pending=pending, complete=len(proof["complete"]))
+            if args.output:
+                data = encode(proof).encode("utf-8")
+                write_new_bytes(args.output, data)
+                result["sha256"] = digest(data)
+            print(encode(result), end="")
+            return 2 if pending else 0
         if args.command == "check-lite":
             from lite_check import check_lite
             result = check_lite(args.dossier)
@@ -2275,7 +2543,7 @@ def main(argv=None):
             if shape_errors:
                 print(encode({"status": "invalid-record", "errors": shape_errors}), end="")
                 return 2
-            write_new(args.output, report(run, errors, include_record=args.include_record))
+            write_new(args.output, report(run, errors, include_record=args.include_record, root=args.run.parent))
         impl = None if shape_errors else implementation_state(run)
         status = "design-blocked" if errors else "design-ready"
         if not errors and impl and impl["state"] != "design-mode":

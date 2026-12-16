@@ -409,8 +409,9 @@ def run_tests(test, scratch):
     test("best-existing may map requirements to existing:<product>", lambda: clean(best_existing_mapped))
 
     # --- 10/11. donor searches and licence scans -----------------------------------------------------------
+    # 0.3.5: every search row records its outcome; speed_lessons_tests.py covers the row without one.
     search = dict(id="search-1", source="PyPI and GitHub", query="exact decimal ledger replay", date="2026-10-28",
-                  considered=["ledgerlib", "exact_math"], chosen=["exact_math"], rejected=["ledgerlib"],
+                  outcome="results", considered=["ledgerlib", "exact_math"], chosen=["exact_math"], rejected=["ledgerlib"],
                   reason="ledgerlib rounds through floats; exact_math keeps strings")
 
     def with_search(r):

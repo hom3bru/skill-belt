@@ -382,22 +382,22 @@ def run_tests(test, scratch):
     test("text: answers and contracts lead with the stitched count", text_ac4)
 
     def release():
-        assert re.search(r'^  version: "0\.3\.4"$', skill, re.M), "SKILL.md version"
+        assert re.search(r'^  version: "0\.3\.9"$', skill, re.M), "SKILL.md version"
         readme = (PACKAGE / "README.md").read_text(encoding="utf-8")
-        assert readme.startswith("# Frankenmine 0.3.4\n"), readme[:40]
+        assert readme.startswith("# Frankenmine 0.3.9\n"), readme[:40]
         changelog = (PACKAGE / "CHANGELOG.md").read_text(encoding="utf-8")
-        assert re.findall(r"^## (\S+)", changelog, re.M)[0] == "0.3.4", "CHANGELOG top entry"
+        assert re.findall(r"^## (\S+)", changelog, re.M)[0] == "0.3.9", "CHANGELOG top entry"
         assert '"tests/seam_ledger_tests.py"' in (PACKAGE / "scripts/package.py").read_text(encoding="utf-8")
         assert 'PACKAGE/"tests/seam_ledger_tests.py"' in (PACKAGE / "tests/run_tests.py").read_text(encoding="utf-8")
-        archive_path = root / "frankenmine-0.3.4.skill"
+        archive_path = root / "frankenmine-0.3.9.skill"
         result = subprocess.run([sys.executable, "-B", str(PACKAGE / "scripts/package.py"), "--output",
                                  str(archive_path)], capture_output=True, text=True, timeout=60)
         assert result.returncode == 0, result.stdout + result.stderr
         with zipfile.ZipFile(archive_path) as archive:
             manifest = json.loads(archive.read("frankenmine/MANIFEST.json"))
-        assert manifest["version"] == "0.3.4", manifest["version"]
+        assert manifest["version"] == "0.3.9", manifest["version"]
         assert "tests/seam_ledger_tests.py" in {row["path"] for row in manifest["files"]}
-        return "0.3.4 in SKILL.md, README, CHANGELOG and the archive manifest; tests registered and hashed"
+        return "0.3.9 in SKILL.md, README, CHANGELOG and the archive manifest; tests registered and hashed"
     test("release: version 0.2.4 and the seam-ledger tests are registered", release)
 
     def frozen():

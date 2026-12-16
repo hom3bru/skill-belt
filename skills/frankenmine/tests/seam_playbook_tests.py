@@ -539,13 +539,22 @@ def run_tests(test, scratch):
         assert listed == sorted(c["id"] for c in base["candidates"]), listed
         heads = "\n".join(line for line in body.splitlines() if line.startswith("- "))
         assert not re.search(r"\b(selected|rejected|deferred|design-reviewed|phase)\b", heads, re.I), heads
-        assert "which parts are selected" in text.split("\n## Brief", 1)[0], text[:700]
+        # 0.3.5 review: ownership and interactions reveal the selection, so the packet withholds each part's
+        # disposition and says where the selection shows, rather than claiming the selection itself is withheld.
+        preamble = text.split("\n## Brief", 1)[0]
+        assert "each part's disposition" in preamble and "selection can be inferred" in preamble, text[:900]
+        assert "which parts are selected" not in preamble, text[:900]
         legacy = make_run(root / "packet-legacy")
         legacy_source = root / "packet-legacy" / "run.json"
         legacy_source.write_text(fm.encode(legacy), encoding="utf-8")
         code, _ = cli("review-packet", legacy_source, "--output", root / "packet-legacy" / "out")
         legacy_text = (root / "packet-legacy" / "out" / "PACKET.md").read_text(encoding="utf-8")
-        assert code == 0 and "\n## Proposed parts\n" in legacy_text, "a record without designs changed its packet"
+        # 0.3.5 (skill-dna report section 2 item 3): a record without designs also lists every candidate by ID; through
+        # 0.3.4 it listed only the selected parts under "Proposed parts". This fixture has no rejected candidate, so
+        # only the heading and the listed IDs are checked here; speed_lessons_tests covers a rejected one.
+        assert code == 0 and "\n## Proposed parts\n" not in legacy_text, "a record without designs uses the 0.3.4 heading"
+        legacy_body = legacy_text.split("\n## Candidate parts\n", 1)[1].split("\n## ", 1)[0]
+        assert re.findall(r"^- ([\w-]+): donor", legacy_body, re.M) == sorted(c["id"] for c in legacy["candidates"])
         return listed
     test("packet: with designs, every candidate is listed by ID and the selection is withheld", packet)
 
@@ -668,11 +677,11 @@ def run_tests(test, scratch):
     test("text: matrix, contracts, README and frontmatter describe 0.3.1", text_matrix)
 
     def release():
-        assert re.search(r'^  version: "0\.3\.4"$', skill, re.M), "SKILL.md version"
+        assert re.search(r'^  version: "0\.3\.9"$', skill, re.M), "SKILL.md version"
         readme = (PACKAGE / "README.md").read_text(encoding="utf-8")
-        assert readme.startswith("# Frankenmine 0.3.4\n"), readme[:40]
+        assert readme.startswith("# Frankenmine 0.3.9\n"), readme[:40]
         changelog = (PACKAGE / "CHANGELOG.md").read_text(encoding="utf-8")
-        assert re.findall(r"^## (\S+)", changelog, re.M)[0] == "0.3.4", "CHANGELOG top entry"
+        assert re.findall(r"^## (\S+)", changelog, re.M)[0] == "0.3.9", "CHANGELOG top entry"
         package_py = (PACKAGE / "scripts/package.py").read_text(encoding="utf-8")
         for rel in ("tests/seam_playbook_tests.py", "references/seam-playbook.md", "scripts/seams.py"):
             assert '"' + rel + '"' in package_py, rel
@@ -680,17 +689,17 @@ def run_tests(test, scratch):
         assert 'PACKAGE/"tests/seam_playbook_tests.py"' in runner and 'PACKAGE/"scripts/seams.py"' in runner, \
             "new files are not hashed by run_tests.py"
         assert "from seam_playbook_tests import run_tests" in runner and "seam_playbook_tests(test, scratch)" in runner
-        archive_path = root / "frankenmine-0.3.4.skill"
+        archive_path = root / "frankenmine-0.3.9.skill"
         result = subprocess.run([sys.executable, "-B", str(PACKAGE / "scripts/package.py"), "--output",
                                  str(archive_path)], capture_output=True, text=True, timeout=60)
         assert result.returncode == 0, result.stdout + result.stderr
         with zipfile.ZipFile(archive_path) as archive:
             manifest = json.loads(archive.read("frankenmine/MANIFEST.json"))
-        assert manifest["version"] == "0.3.4", manifest["version"]
+        assert manifest["version"] == "0.3.9", manifest["version"]
         paths = {row["path"] for row in manifest["files"]}
         assert {"tests/seam_playbook_tests.py", "references/seam-playbook.md", "scripts/seams.py",
                 "tests/fixtures/seams/js/src/index.ts", "tests/fixtures/seams/py/shop/cart.py"} <= paths
-        return "0.3.4 in SKILL.md, README, CHANGELOG and the archive manifest; playbook tests registered and hashed"
+        return "0.3.9 in SKILL.md, README, CHANGELOG and the archive manifest; playbook tests registered and hashed"
     test("release: version 0.3.1 and the seam playbook tests are registered", release)
 
 

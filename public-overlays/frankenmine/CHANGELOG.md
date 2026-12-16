@@ -1,5 +1,46 @@
 # Changelog
 
+## 0.3.9 — 2026-12-15
+
+- Separate successful discovery from evidence gaps. Track recurring and disappearing observations across snapshots, including stale Python files outside the shortlist.
+
+- Index direct import edges and share shortest-path searches across destinations. Accept Windows separators for graph units and distinguish deferred namespace and source-phase JS imports from default bindings. See [lineage](references/research.md).
+
+## 0.3.8 — 2026-12-15
+
+- Resolve a donor once per batch and calculate each selected cut once. Retain independent mechanism picks, per-need rankings and report details. Load individual views by digest.
+- Compare saved snapshots to focus verification on changed callers, dependencies and tests. Reserve high-risk interaction pairs before sampling. See [batch discovery](references/batch.md).
+
+## 0.3.7 — 2026-12-15
+
+- Stage named function edits, including conservative Python renames. Review callers and package a pinned import closure without executing it.
+- Freeze subset budgets, calculate exact Shapley contributions or explicit order averages and surface context-dependent pair reversals. See [composition](references/composition.md).
+
+## 0.3.6 — 2026-12-15
+
+- Discover Python and JS/TS boundaries by need and mechanism family. Reuse the resolved graph for cut comparisons.
+- Reconcile source reads, carry findings into decisions and reuse unchanged ranges. Older records remain readable.
+- Stage anchored edits in new files. Measure full, isolated and removed contributions against two baselines and surface case-level regressions. See [fit](references/fit.md) and tests/fit_tests.py.
+- Clarify the continuation instruction about deferred entries.
+
+## 0.3.5 — 2026-12-06
+
+The 0.3.5 update applies lessons from the December 2026 skill-dna review of discovery and evidence handling. Schema 1.1 gains two optional fields without a version bump.
+
+- **Review fixes.** Need/coverage negation stops at clause boundaries and normalizes curly apostrophes; donor risks share the file:line evidence rule; contracts describe disposition withholding. Added regression tests for the refusal path and version-only risk evidence.
+- **Review packet (item 3).** `review-packet` lists every candidate by ID with its disposition withheld in every record, not only records with designs. Through 0.3.4 a record without designs listed only selected parts, so a rejected or deferred part never reached the reviewer. The packet and `REVIEW-TEMPLATE.md` now ask "Which listed candidate looks under-rated or wrongly dropped, and on what evidence?" In the speed work an under-rating check raised 3 value-1 leads to value 2. The packet withholds each part's disposition, but its ownership, interactions and derived independent pairs are drawn from the selected parts, so it no longer claims the selection itself is withheld: it tells the reviewer the selection can be inferred there. This leak has existed for records with designs since 0.3.1.
+- **Stereotype labels (item 4).** A reason for stitching no lawful donor code, or for dropping a capability, that opens with a label for what the source is or does (`X is a Y`, `X is not a Y`, `X does A, not B`) is refused unless it cites file:line evidence of the mismatch, or says no open need requires the part or another part covers it. "Cypress is a browser test framework" and "Radar fetches feeds, not signed archives" lost real findings and both passed the 0.3.4 rule: the first names no domain word. Both are now refused; the lite Prior seams table uses the same rule. Backticks, quotes, a typographic apostrophe, a second sentence, a leading `Rejected:` and a long opening clause do not hide a label; a negated need or coverage phrase ("does not overlap") and a version shaped like file:line ("v12.3:1") do not excuse one.
+- **Query ledger (item 6).** `discovery_searches[].outcome` is `results`, `none` or `error`. The schema keeps it optional so records written before 0.3.5 still load, render ("outcome not recorded") and pack; `check` names the missing field on each row. A `results` row needs sources considered, a `none` or `error` row chooses nothing, and `considered` may now be empty. A continuation keeps every `discovery_searches` row of its `prior_record`, failed and empty queries included, with its source, query, date and any recorded outcome unchanged; a pre-0.3.5 row may gain its outcome. contracts.md asks for greps inside a donor and negative searches as rows, and for each "searched X" claim to name its row.
+- **Donor risks (item 7).** Optional `donors[].risks[]` `{code, evidence, status, scope}`, the shape of adopt-adapt's `ledger.donor_risks`. Evidence must cite file:line or a URL, and an empty `risks` list is refused: a screened donor lists each code it checked, absent ones included. Codes are not validated against adopt-adapt's list. A `present` risk refuses that donor as a selected `dependency`; another route is left to review. `report` and `review-packet` show the risks.
+- **Deep-dive intake (item 5).** continue-synthesis.md registers a deep-dive or deeper-dive `REPORT.md`'s Top picks and Inventory IDs as queued donors through `init --decisions`, with the report's hash in `catalogue_id`. Every entry is registered; triage happens afterwards as deferred, blocked or unprocessed with a reason. Text only: the report format is not pinned, so no parser was written.
+- **Plans search (item 2).** Before a need is rated down or a lesson stays a hypothesis for want of a stated need, search every `<plans_dir>` status folder and the project's rules, skip held-out evaluation records and the run's own plan, and record where the search ran. A plan found there becomes a brief requirement citing its path, or the lesson stays a `hypothesis:` naming it; how a plan ranks against a need the user stated is left unsettled, as the report's section 3 leaves it. In contracts.md and continue-synthesis.md; not checked.
+- **Batch reads and large donors (items 9, 10).** The seam playbook's FIND step batches independent reads into one turn and claims no speed-up frankenmine has not measured. Above a stated size, two or three independent pickers shortlist files and coverage is recorded as "N of M files read"; this is labelled a hypothesis, untested on fresh sources.
+- **Answer tier (item 12).** The Answer reply ends its design list with one line per donor's final state. To keep SKILL.md at 1,695 of 1,695 words without dropping a rule, the Answer bullet says "any requested dossier" for "any dossier the user asked for" and the helper line says "(or `python3`)" for "(use `python3` where `python` is absent)"; the README keeps the full wording. Step 6 keeps "A selected design is not a tested component". The reading set stays at 3,136 of 3,137.
+
+Tests: `tests/speed_lessons_tests.py` adds 11 cases. Each code rule is fed broken inputs it must refuse beside accepted controls (both real stereotype strings plus four look-alikes, six dressed forms and three false escapes, seven accepted reasons; a stereotype in a lite Prior seams row; four broken search rows, a dropped and two rewritten continuation rows; an unsourced, a present and an empty risk list); the packet and wording detectors are each run on broken copies, including a packet that claims the selection is withheld. The five release pins move to 0.3.5, the seam-playbook packet test now checks the honest withholding wording, and the round-2 search fixture gains `outcome`. These suites were written in a session that ran no test suite; the machine gate runs them.
+
+Not changed: report items 1, 8, 11 and 13-17 belong to deep-dive, adopt-adapt or the shared core. Donor records have no kind field, so `check` cannot require the risk screen for skill, hook, MCP, plugin or agent-config donors. The packet's ownership, interactions and derived independent pairs still reveal which parts are selected, as they have since 0.3.1; the packet now says so, and hiding them would take the interaction claims away from the reviewer. The lite template has no outcome or risks column (725 of 726 words). Stereotype detection is keyword-based and catches only the listed forms. No speed-up and no live-agent qualification are claimed.
+
 ## 0.3.4 — 2026-11-21
 
 An independent checker review found the following acceptance and crash gaps in 0.3.3. The cases were reproduced before repair; tests/enforcement_tests.py contains seven regression cases and a legacy-continuation guard.

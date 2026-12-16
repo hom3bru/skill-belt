@@ -692,25 +692,25 @@ def run_tests(test, scratch):
     # --- AC9: release ------------------------------------------------------------------------------------------------
     def release():
         skill = (PACKAGE / "SKILL.md").read_text(encoding="utf-8")
-        assert re.search(r'^  version: "0\.3\.4"$', skill, re.M), "SKILL.md version"
+        assert re.search(r'^  version: "0\.3\.9"$', skill, re.M), "SKILL.md version"
         readme = (PACKAGE / "README.md").read_text(encoding="utf-8")
-        assert readme.startswith("# Frankenmine 0.3.4\n"), readme[:40]
+        assert readme.startswith("# Frankenmine 0.3.9\n"), readme[:40]
         changelog = (PACKAGE / "CHANGELOG.md").read_text(encoding="utf-8")
-        assert re.findall(r"^## (\S+)", changelog, re.M)[0] == "0.3.4", "CHANGELOG top entry"
+        assert re.findall(r"^## (\S+)", changelog, re.M)[0] == "0.3.9", "CHANGELOG top entry"
         package_py = (PACKAGE / "scripts/package.py").read_text(encoding="utf-8")
         assert '"tests/trace_tests.py"' in package_py, "package completeness does not require trace_tests.py"
         runner = (PACKAGE / "tests/run_tests.py").read_text(encoding="utf-8")
         assert 'PACKAGE/"tests/trace_tests.py"' in runner, "trace tests are not hashed by run_tests.py"
         assert "from trace_tests import run_tests" in runner and "trace_tests(test, scratch)" in runner
-        archive_path = root / "frankenmine-0.3.4.skill"
+        archive_path = root / "frankenmine-0.3.9.skill"
         result = subprocess.run([sys.executable, "-B", str(PACKAGE / "scripts/package.py"), "--output",
                                  str(archive_path)], capture_output=True, text=True, timeout=60)
         assert result.returncode == 0, result.stdout + result.stderr
         with zipfile.ZipFile(archive_path) as archive:
             manifest = json.loads(archive.read("frankenmine/MANIFEST.json"))
-        assert manifest["version"] == "0.3.4", manifest["version"]
+        assert manifest["version"] == "0.3.9", manifest["version"]
         assert "tests/trace_tests.py" in {row["path"] for row in manifest["files"]}
-        return "0.3.4 in SKILL.md, README, CHANGELOG and the archive manifest; trace tests registered and hashed"
+        return "0.3.9 in SKILL.md, README, CHANGELOG and the archive manifest; trace tests registered and hashed"
     test("release: version 0.3.2 and the trace tests are registered", release)
 
 

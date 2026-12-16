@@ -20,6 +20,10 @@
 
 Read widely but shallowly, then deeply only the shortlisted units and their closure, and say what was not read. Helpers: `inspect-python` and `inspect-js` give a static import graph; `seam-report` adds reachability, orphans and closure.
 
+**Batch independent reads (0.3.5).** Reads that do not depend on each other, such as several files of one donor or the same check across donors, go in one turn rather than one turn each. In adopt-adapt reviews these fewer, fatter turns cut 35-76 turns to 9-14. Frankenmine has not measured this, so claim no speed-up for a run unless you measured it there.
+
+**Large donors (0.3.5; a hypothesis, untested on fresh sources).** When a donor has more files than one pass will read, a single reader's shortlist samples it almost at random. Above a threshold you state (a file count you will not read in full), have two or three independent pickers each shortlist files from the inventory without seeing the others' lists, read the union, and record coverage beside the shortlist as "N of M files read". In one speed test three scouts picked different files and only their union found all five targets; whether this holds on new donors has not been tested.
+
 ## 2. RANK: a cut vector, not a score
 
 Rank shortlisted candidates by a cut vector, not a score. At the donor pin, record raw, labelled metrics:

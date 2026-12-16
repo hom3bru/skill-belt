@@ -250,6 +250,14 @@ def main():
     trace_tests(test, scratch)
     from enforcement_tests import run_tests as enforcement_tests
     enforcement_tests(test, scratch)
+    from speed_lessons_tests import run_tests as speed_lessons_tests
+    speed_lessons_tests(test, scratch)
+    from fit_tests import run_tests as fit_tests
+    fit_tests(test, scratch)
+    from composition_tests import run_tests as composition_tests
+    composition_tests(test, scratch)
+    from batch_tests import run_tests as batch_tests
+    batch_tests(test, scratch)
 
     # Capture an honest worked output with executed slice/controls, self-review still blocked.
     worked = copy.deepcopy(authored)
@@ -300,7 +308,12 @@ def main():
             PACKAGE/"tests/video_evidence_tests.py", PACKAGE/"tests/licence_salvage_tests.py",
             PACKAGE/"tests/licence_salvage_controls.py", PACKAGE/"tests/seam_ledger_tests.py",
             PACKAGE/"tests/designs_tests.py", PACKAGE/"tests/seam_playbook_tests.py", PACKAGE/"scripts/seams.py",
-            PACKAGE/"tests/trace_tests.py", PACKAGE/"tests/enforcement_tests.py"]
+            PACKAGE/"tests/trace_tests.py", PACKAGE/"tests/enforcement_tests.py",
+            PACKAGE/"tests/speed_lessons_tests.py", PACKAGE/"scripts/fit.py", PACKAGE/"scripts/source_review.py",
+            PACKAGE/"tests/fit_tests.py", PACKAGE/"references/fit.md", PACKAGE/"scripts/interactions.py",
+            PACKAGE/"scripts/symbols.py", PACKAGE/"scripts/extraction.py", PACKAGE/"tests/composition_tests.py",
+            PACKAGE/"references/composition.md", PACKAGE/"scripts/discovery_batch.py",
+            PACKAGE/"tests/batch_tests.py", PACKAGE/"references/batch.md"]
             if p.is_file()},
         tests=records, cli_commands=commands)
     fm.write_new(out / "results.json", fm.encode(result))

@@ -17,7 +17,7 @@
   - `license-scan` is saved licence-scanner output (ScanCode, ORT, Syft or similar) with `tool`, `tool_version`, snapshot and sha256. The helper reads the output and never installs or runs a scanner.
 - Alternatives may cite supporting evidence and donor searches. A seam may cite a static graph of its own donor. Rights may cite a licence scan of their own donor and require evidence independent of video pixels. Discoveries and candidate provenance cite donor text or typed visual evidence, with each claim bounded by its evidence.
 - Evidence `kind` is the author's claim. Byte, revision and line checks cannot prove wiring or execution, and an observed claim must cite its authorized trace and be reviewed manually.
-- **`discovery_searches`** (optional) record each donor or best-existing search: `source`, optional `query`, `date`, `considered`, `chosen`, `rejected` and `reason`.
+- **`discovery_searches`** (optional) record each donor or best-existing search: `source`, optional `query`, `date`, `outcome` (0.3.5), `considered`, `chosen`, `rejected` and `reason`. See the [query ledger](#query-ledger-035).
 
 **Text.** Unfinished text blocks readiness wherever it appears in the record.
 - **Placeholders:** TODO, To do, TBD, WIP, Not yet known, FIXME, or a leading `?`. Also a value of three words or fewer, or a word followed by `:`, when it begins with unknown, pending or unclear. A bare `None` is a placeholder.
@@ -32,6 +32,7 @@
 - In implementation mode, `check` reports `design-ready; implementation-unverified` until every selected part is tested and its required tests pass.
 - Skeletons fail readiness on purpose. Never invent evidence to turn a check green.
 - `brief.question` is `product-led` or `exploratory`. Only an exploratory brief may start without requirements.
+- Before a need is rated down or dropped, search the plans and rules ([search before rating down](#search-before-rating-a-need-down-035)).
 
 **Selected candidates.** A selected candidate needs:
 - **Seam.** Every seam dimension, plus `seam.evidence` that includes source evidence from its own donor. A pattern-only part crosses no code boundary, so it may record only `seam.evidence` and `seam.adaptation`: the assumptions the pattern relied on in the donor, and why they hold in the product. Every other route needs every dimension, selected or not.
@@ -134,7 +135,7 @@ Each prior code seam is matched by every current candidate with the same ID or `
 
 Rejected and deferred seams stay in the record, so checking each revision against the one before carries the ledger across every earlier revision. Supply the immediately previous record; the checker follows one hop.
 
-Independently of `prior_record`, a selected candidate whose rights route is `licensed-reuse` or `permission` but whose route is pattern-only or reimplementation from the idea needs `code_reuse_declined`. The reason must be real text, not `n/a:` or `none:`, and must not rest only on domain or purpose mismatch. A reason that mentions domain, purpose, unrelatedness, a use case, a different product or category, or what the donor was built for, and names no concrete incompatibility (semantics, closure, runtime, cost, maintenance, state, performance, rights and similar), no lack of an open need ("no open need", "not needed") and no coverage by another part ("already covers", "duplicates", "redundant"), is refused. Detection is conservative and keyword-based; review judges whether the stated incompatibility is true.
+Independently of `prior_record`, a selected candidate whose rights route is `licensed-reuse` or `permission` but whose route is pattern-only or reimplementation from the idea needs `code_reuse_declined`. The reason must be real text, not `n/a:` or `none:`, and must not rest only on domain or purpose mismatch. A reason that mentions domain, purpose, unrelatedness, a use case, a different product or category, or what the donor was built for, and names no concrete incompatibility (semantics, closure, runtime, cost, maintenance, state, performance, rights and similar), no lack of an open need ("no open need", "not needed") and no coverage by another part ("already covers", "duplicates", "redundant"), is refused. From 0.3.5 a reason that opens with a label for what the source is or does is refused too, unless it cites file:line evidence of the mismatch or says no open need requires the part or another part covers it ([stereotype labels](#stereotype-labels-035)). Detection is conservative and keyword-based; review judges whether the stated incompatibility is true.
 
 `report` opens, right after the title, with `Stitched code units: N (IDs) · Borrowed ideas: M (IDs)`, counted over selected candidates by route class, then `Open needs:` for requirements that no selected part or `requirement_coverage` entry covers. Existing records without these fields keep their results unless a selected part already pairs code-reuse rights with an idea route. Schema 1.0 remains byte frozen and rejects the new fields.
 
@@ -171,7 +172,7 @@ The method is in [designs](designs.md): map capabilities across donors, sketch 2
 
 **Across revisions.** A design not chosen stays in the record as an alternative, and its candidates stay too, so its code seams enter the [seam ledger](#seam-ledger-024) of the next revision. `check` names any prior design that was dropped.
 
-**Report and review packet.** `report` adds a Capability map section (similar, unique, kept and dropped counts, then one row per capability) and a Designs section: a side-by-side table with the recommended design first, its stitched, borrowed and new counts derived from its parts, costs, strongest reason against and shape changes, then the recommendation and its rationale. Records without these fields render as before. `review-packet` lists every design by ID and each capability's providers, and withholds the chosen design, its rationale and the capability choices and reasons; the proposed parts it shows are still the selected ones. From 0.3.3 the comparison table has a Shape family row and a `slice_reason` bullet, each packet design line names its family, and the packet and its review template ask the blind reviewer whether the designs are genuinely different or one is a slice of another.
+**Report and review packet.** `report` adds a Capability map section (similar, unique, kept and dropped counts, then one row per capability) and a Designs section: a side-by-side table with the recommended design first, its stitched, borrowed and new counts derived from its parts, costs, strongest reason against and shape changes, then the recommendation and its rationale. Records without these fields render as before. `review-packet` lists every design by ID and each capability's providers, and withholds the chosen design, its rationale and the capability choices and reasons; it lists every candidate by ID with each part's disposition withheld (from 0.3.5 in records without designs too; ownership, interactions and derived pairs still show the selection, as the packet states). From 0.3.3 the comparison table has a Shape family row and a `slice_reason` bullet, each packet design line names its family, and the packet and its review template ask the blind reviewer whether the designs are genuinely different or one is a slice of another.
 
 **Lite dossier.** A dossier may add this table; `check-lite` checks it when present:
 
@@ -215,6 +216,31 @@ This replaces the all-or-nothing gate only for slices that declare a boundary: d
 **Report.** `report` adds a Requirement trace section (each requirement out-of-scope, deferred, failed, unknown, untraced, tested or untested, with the tests naming it and any unmet profile), an Unknowns section and, when slices exist, a Slices section; each test line names the requirements it proves. Records without 0.3.2 fields render as before.
 
 **Lite dossier.** Lite carries no trace column. The lite template is at 725 of its 726-word budget and the default reading set at 3,136 of 3,137, and a Req column on the Tests table costs about eight words; lite results are pass or fail only. A design that needs a requirement-to-test trace, profiles, unknowns or slices uses the full record.
+
+## Speed lessons (0.3.5)
+
+These rules come from the 2026-12-06 skill-dna report on frankenmine, deep-dive and adopt-adapt (section 2, items 2, 4, 6 and 7; items 3 and 5 are in [verification](verification.md) and [continuation](continue-synthesis.md)). `check` enforces the query-ledger outcome, stereotype labels and donor-risk evidence; the plans search, deep-dive intake and whether a donor needed a risk screen are instructions that review asks about.
+
+### Query ledger (0.3.5)
+
+A search that was claimed but never run, or a grep that failed silently, looks like an empty result. So every `discovery_searches` row records `outcome`:
+- `results`: the query returned sources; `considered` lists them.
+- `none`: it ran and found nothing; `considered` may be empty and `chosen` must be.
+- `error`: it failed (a rate limit, a 403 or 429, a bad path); `reason` holds the error and `chosen` must be empty.
+
+`check` refuses a row without an outcome. A row written before 0.3.5 still loads, renders in `report` and `review-packet` as "outcome not recorded", and `check` names the field to add; nothing crashes. A continuation keeps every row of its `prior_record`, so a failed or empty query cannot vanish: `check` names a dropped row, and a kept row whose outcome, source, query or date changed (a row written before 0.3.5 may gain its outcome; log a rerun as a new row). Log greps inside a donor and negative searches (looked for X, found none) as rows too, with the donor or path in `source`. Every "searched X" claim in a dossier names its row ID.
+
+### Search before rating a need down (0.3.5)
+
+Before a need is marked out-of-scope or deferred, or a lesson's `target_need` stays a `hypothesis:` because no stated need matches it, search every status folder of `<plans_dir>` ([user profile](user-profile.md)) and the project's rules (AGENTS.md, CLAUDE.md, CODEBASE_RULES.md and similar) for it. In one review a grep of the plans found a deferred plan behind a finding rated DISCARD 1 and restored it to ADAPT 2. Keep the search bounded, and skip what the run must not read: held-out evaluation records and the plan for this run itself. Record where you searched as a `discovery_searches` row (`source` names the folders, with an outcome) or, in a lite dossier or an answer, in one line. A plan found there is added to the brief as a requirement citing the plan's path, or the lesson stays a `hypothesis:` naming the plan; how a plan ranks against a need the user stated is unsettled (skill-dna report section 3). Nothing found leaves the need as it was.
+
+### Stereotype labels (0.3.5)
+
+"Cypress is a browser test framework" and "Radar fetches feeds, not signed archives" dropped real findings, and both passed the domain check: the first names no domain word, and concrete words such as "browser" and "test" do not make a label a reason. A reason that opens with an identity label (`X is a Y`, `X is a <domain> tool`, `X is not a Y`) or a contrast label (`X does A, not B`) is refused wherever the code-seam rule applies: `code_reuse_declined`, a dropped capability, and the lite Prior seams table. It passes when it cites file:line evidence of the mismatch, or says no open need requires the part or another part covers it. Backticks, quotes, a second sentence and a leading disposition such as `Rejected:` do not hide a label; a negated need or coverage phrase ("does not overlap") is not one, and a version such as `v12.3:1` is not a file:line citation. A concrete mismatch phrased as a label ("Its amounts are integer cents, not decimals") therefore needs its file:line. Detection is keyword-based and catches only these forms; a label phrased another way, and a skip that was never written down, are for review.
+
+### Donor risks (0.3.5)
+
+A skill, hook, MCP server, plugin or agent-config donor can carry instructions aimed at the agent that reads it. For these donors, screen each one as adopt-adapt's donor-risk audit does (its `due-diligence.md`), and record the result on the donor as optional `risks`: `{code, evidence, status, scope}`, with `status` present, absent or unknown. Evidence cites file:line or a URL. A `present` risk forbids taking that donor as a `dependency`, as adopt-adapt forbids ADOPT; any other route records the fix in its seam, and review judges it. A missing `risks` field says nothing was screened, so a screened donor lists every code it checked, `absent` ones included (adopt-adapt accepts `[]` after screening; here a clean screen stays visible, and `check` refuses an empty list). Codes come from adopt-adapt's due-diligence list and are not validated here. Donor records carry no kind field, so `check` cannot tell which donors needed the screen; review asks. `review-packet` and `report` show each donor's risks, so the reviewer sees them; in the speed kit four findings were wrong because the verifier never received the donor-risk section.
 
 ## Upgrading a 1.0 record
 

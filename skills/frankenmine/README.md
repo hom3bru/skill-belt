@@ -1,4 +1,10 @@
-# Frankenmine 0.3.4
+# Frankenmine 0.3.9
+
+[Batch discovery](references/batch.md) reuses static work across needs and supports focused review of changed seams, saved reports and priority interactions.
+
+[Symbol editing, import closure and interaction analysis](references/composition.md) include guarded function replacements, reproducible extraction and measured subset comparisons.
+
+[Discovery, guarded edits, read verification and paired impact](references/fit.md) extend the seam playbook. The commands are local and use only the standard library.
 
 Frankenmine is a standalone, source-led skill. It mines useful mechanisms from several repositories or sources to create a NEW product, or to continue such a synthesis through design, authorized implementation and evaluation.
 
@@ -13,6 +19,8 @@ The process is fixed; the product's shape is not. Frankenmine maps capabilities 
 The [seam playbook](references/seam-playbook.md) is the method for finding, ranking, stitching, joining and updating code seams: FIND inventories roots and traces both ways, RANK records a raw cut vector with hard blockers first and a Pareto comparison (never one score), STITCH runs an eight-state lifecycle from a pinned donor capsule through a thin recipient-owned adapter to an update plan, JOIN maps every two-donor interaction through a recipient canonical port, and UPDATE re-diffs and reruns before any deliberate acceptance. Three standard-library helpers support it: `inspect-js`, `seam-report` and `provenance-lint`. New evidence attaches to existing candidate IDs; there is no second ledger.
 
 Each requirement traces to the frozen tests that prove it (`test.requirements`), and may declare the case kinds and minimum proof level those tests must reach, or stay listed as out-of-scope or deferred with a reason. An **unknowns** register aims open questions at the requirements they affect, and a declared **slice** boundary reads ready, partial, failed or unknown on its own. A test may be `inconclusive`, which never counts as passed, and an oracle may not normalise away a field it claims. See the [requirement-trace contract](references/contracts.md#requirement-trace-032).
+
+Lessons from making adopt-adapt faster (0.3.5): every donor search records whether it returned results, nothing or an error, and a failed query stays in the record; a rejection reason that only labels the source ("X is a browser test framework") is refused without file:line evidence; the review packet lists every candidate, rejected ones included, and asks what looks under-rated; a skill, hook, MCP, plugin or agent-config donor can carry a screened `risks` record. See [speed lessons](references/contracts.md#speed-lessons-035).
 
 ## Install or invoke
 

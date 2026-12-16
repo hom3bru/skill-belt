@@ -32,6 +32,13 @@ PROTOCOL_FIELDS = ("version_rejection", "authentication", "idempotency", "reorde
                    "shutdown_restart_identity", "performance_budget")
 WITHHELD = ("decision choice and rationale", "alternatives' tradeoff prose", "lesson stage, disposition and rationale",
             "the review block and any earlier findings", "unresolved items", "the helper's readiness verdict")
+# 0.3.5: the packet asked only about over-claiming; an under-rating check raised 3 value-1 leads to value 2 in the
+# 2026-12 speed work, so the reviewer is asked the other direction too.
+UNDER_RATED_QUESTION = "Which listed candidate looks under-rated or wrongly dropped, and on what evidence?"
+# Ownership, interaction records and derived independent pairs describe the selected parts, so they show which parts
+# were selected. The packet says so rather than claiming the selection is withheld (review of 0.3.5, 2026-12-06).
+SELECTION_VISIBLE = ("The Ownership and interactions section is drawn from the parts the author selected, so the "
+                     "selection can be inferred from it; judge every listed candidate on its evidence all the same.")
 
 
 def todo(prompt):
@@ -168,7 +175,7 @@ def inert(value):
 
 
 def review_packet(source, output):
-    """Write what a fresh reviewer needs (brief, evidence, oracles, alternatives, proposed parts) and nothing
+    """Write what a fresh reviewer needs (brief, evidence, oracles, alternatives, every candidate part) and nothing
     of the author's conclusions. The reviewer's saved report is later cited as review.report."""
     source = Path(source)
     run = fm.load_json(source)
@@ -205,16 +212,21 @@ def review_packet(source, output):
     # 0.3: the designs are shown by ID; which one the author recommends, and why, stays with the author.
     # 0.3.1: with designs, the chosen design's parts are exactly the selected candidates, so which parts are selected
     # is withheld too: every candidate is listed by ID without its phase.
-    withheld = list(WITHHELD) + (["the chosen design and its rationale", "which parts are selected"]
-                                 if "designs" in run else []) + (
+    # 0.3.5: every record lists every candidate with its disposition withheld, so a rejected or deferred part is in
+    # front of the reviewer, who is asked what looks under-rated (skill-dna report 2026-12-06, section 2 item 3).
+    # Ownership and interactions still reveal the selection, so the packet withholds each part's disposition, not the
+    # selection itself, and says where the selection shows (SELECTION_VISIBLE).
+    withheld = list(WITHHELD) + (["the chosen design and its rationale"] if "designs" in run else []) + [
+        "each part's disposition (selected, rejected or deferred)"] + (
         ["capability-map choices and reasons"] if run.get("capability_map") else [])
     lines = ["# Design review packet: " + inert(run["id"]), "",
              "You are a fresh reviewer. Judge whether the evidence supports each proposed part, where a simpler "
              "alternative (the best existing solution or a minimal fresh build) wins, and which rights, seam or "
              "interaction claims are unsupported. Record each finding with a severity (Critical, Important or Minor) "
              "and the evidence for it, using REVIEW-TEMPLATE.md. Files are under files/ with their SHA-256.", "",
+             UNDER_RATED_QUESTION + " Every recorded candidate is listed, whatever the author decided.", "",
              "The author's decision, rationale and readiness verdict are withheld on purpose: " + ", ".join(withheld) +
-             ".", "", "## Brief", "", "- Outcome: " + inert(brief["outcome"]), "- Users: " + inert(brief["users"]),
+             ". " + SELECTION_VISIBLE, "", "## Brief", "", "- Outcome: " + inert(brief["outcome"]), "- Users: " + inert(brief["users"]),
              "- Question: " + inert(brief.get("question", "not recorded")),
              "- Target language: " + inert(brief["target_language"])]
     lines += ["- Requirement " + inert(r["id"]) + ": " + inert(r["criterion"]) for r in brief["requirements"]]
@@ -223,7 +235,10 @@ def review_packet(source, output):
     lines += ["", "## Donors", ""]
     lines += ["- " + inert(d["id"]) + " " + inert(d["url"]) + " @ " + inert(d["revision"]) + " (" +
               inert(", ".join(d["languages"]) or "languages not recorded") + "): " + inert(d["status"]) + "; scope: " +
-              inert(d["scope"]) + "; blind spots: " + inert("; ".join(d["blind_spots"]) or "none recorded")
+              inert(d["scope"]) + "; blind spots: " + inert("; ".join(d["blind_spots"]) or "none recorded") + (
+                  "; risks: " + inert("; ".join(r["code"] + " " + r["status"] + " (" + r["evidence"] + "; scope " +
+                                                r["scope"] + ")" for r in d["risks"]))
+                  if d.get("risks") else "")
               for d in run["donors"]]
     lines += ["", "## Evidence", ""]
     lines += ["- " + inert(e["id"]) + " [" + inert(e["kind"]) + "] donor " + inert(e["donor"]) + ", " + inert(fm.evidence_location(e, line_separator="-")) +
@@ -235,20 +250,17 @@ def review_packet(source, output):
                      inert(e["scope"]) + " (limits: " + inert(e["limitations"]) + ")")
     if run.get("discovery_searches"):
         lines += ["", "## Donor searches", ""]
-        lines += ["- " + inert(s["id"]) + " " + inert(s["date"]) + " " + inert(s["source"]) + "; considered " +
-                  inert(", ".join(s["considered"])) for s in run["discovery_searches"]]
+        lines += ["- " + inert(s["id"]) + " " + inert(s["date"]) + " " + inert(s["source"]) + "; outcome " +
+                  inert(s.get("outcome", "not recorded")) + "; considered " +
+                  inert(", ".join(s["considered"]) or "nothing") for s in run["discovery_searches"]]
     lines += ["", "## Lessons claimed by the author (check them against the evidence)", ""]
     lines += ["- " + inert(x["id"]) + " (" + inert(x["donor"]) + ", " + inert(x["direction"]) + "): " +
               inert(x["problem"]) + " -> " + inert(x["mechanism"]) + "; invariant: " + inert(x["invariant"]) +
               "; need: " + inert(x["target_need"]) + "; evidence: " + inert(", ".join(x["evidence"])) +
               "; falsifier: " + inert(x["falsifier"]) for x in run["discoveries"]]
-    if "designs" in run:
-        lines += ["", "## Candidate parts", "", "Every recorded candidate, by ID; which of them the author selected "
-                  "is withheld.", ""]
-        parts = sorted(run["candidates"], key=lambda c: c["id"])
-    else:
-        lines += ["", "## Proposed parts", ""]
-        parts = [c for c in run["candidates"] if c["phase"] in ("selected", "design-reviewed")]
+    lines += ["", "## Candidate parts", "", "Every recorded candidate, by ID, without the author's disposition "
+              "(selected, rejected or deferred).", ""]
+    parts = sorted(run["candidates"], key=lambda c: c["id"])
     for c in parts:
         lines.append("- " + inert(c["id"]) + ": donor " + inert(c["donor"]) + " unit " + inert(c["unit"]) + " via " +
                      inert(c["route"]) + (" from " + inert(c["basis"]) if "basis" in c else "") + "; needs " +
@@ -306,7 +318,8 @@ def review_packet(source, output):
         "Independence: <fresh-context-same-model | different-model | human>",
         "Packet: PACKET.md sha256 " + fm.digest(packet.encode("utf-8")), "",
         "Findings (one per line: severity Critical, Important or Minor; the claim; the evidence):", "- ", "",
-        "For each proposed part: does the evidence support it? Where does a simpler alternative win?", "- ", ""] + (
+        "For each listed part: does the evidence support it? Where does a simpler alternative win?", "- ", "",
+        UNDER_RATED_QUESTION, "- ", ""] + (
         ["Are the designs genuinely different? For each pair, say whether they differ in mechanism, product shape or "
          "the owner of the main state or authority, or whether one is a slice of another (its candidate parts a "
          "subset of the other's in the same shape family). If they are slices, sketch the genuinely different design "

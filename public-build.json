@@ -29,7 +29,7 @@
       }
     },
     "frankenmine": {
-      "notes": "Frankenmine 0.3.4 from canonical 5d6c51f. Historical private evidence is omitted except the authored synthetic-run fixture. Changed overlays are re-derived from the requested source. Owner names and conversation quotations are omitted from release and test prose; executable checks are retained. Oracle receipt hash binding and uppercase commit-pin gaps remain documented.",
+      "notes": "Frankenmine 0.3.9 from canonical eb57b99. Historical private evidence is omitted except the authored synthetic-run fixture. Changed overlays are re-derived from the requested source. Owner names and conversation quotations are omitted from release and test prose; executable checks are retained. Oracle receipt hash binding and uppercase commit-pin gaps remain documented.",
       "exclude": [
         "evidence/**",
         "!evidence/synthetic-run/**"
@@ -40,7 +40,7 @@
           "reason": "Points the omitted evidence/ receipts and the private install-sync instruction at a public-edition note. Keeps the four old-name release-note mentions its rename guard counts."
         },
         "README.md": {
-          "base_sha256": "96b67e854a132de66645602dcc33ee8ac446c06d1d47c880cdb18b56cb071815",
+          "base_sha256": "5c14c476eb8579daf9d0988f5353c0d7e7f78c9da2772f56d5ce7ae2b252715c",
           "reason": "Replaces links to the omitted evidence/ reviews with a statement that they are omitted, and notes that the design specification is a redacted public copy. Re-derived against the requested release; current additions retained."
         },
         "evals/LIVE_AGENT_PROTOCOL.md": {
@@ -52,7 +52,7 @@
           "reason": "Eval 4 names private projects and one project's extraction rule; the same routing case is kept with a generic recipient."
         },
         "references/research.md": {
-          "base_sha256": "0d37f9e9e9354ce4640b3c9b6cebebcfddaee4c94803dccd8171e17e37de79c9",
+          "base_sha256": "c80da477770223a62c9596b945db8508f11c83e455dca713f759f9ba4b28ee6d",
           "reason": "The canonical text says research/ is byte-for-byte; the public design specification is redacted."
         },
         "research/FRANKENMINE_DESIGN_SPEC.md": {
@@ -64,7 +64,7 @@
           "reason": "Drops a private Library file ID and records the redacted specification's published bytes next to the supplied hash. Base is the CRLF bytes of the release commit; the overlay keeps CRLF."
         },
         "scripts/package.py": {
-          "base_sha256": "4edf0ca97ff8e345213674fc8dfe99db5bc1a331989579bc7b6c3c8348b4057b",
+          "base_sha256": "558c4940999039752757554d4f2c8cea1acaef4008c0e32a666303563d148465",
           "reason": "Explicit expected-hash change for the redacted FRANKENMINE_DESIGN_SPEC.md; no other line changes. Re-derived against the requested release; current additions retained."
         },
         "tests/westack_rename_tests.py": {
@@ -72,28 +72,32 @@
           "reason": "Its allowlist rows name four receipts and review records under evidence/ that this edition omits (machine paths, private project names), so the rows are removed and the planted-receipt control targets BUILD_REPORT.md (4 counted mentions) instead of evidence/results.json. The scanner, every other row and every other control are unchanged. Re-derived against the requested release; current additions retained."
         },
         "CHANGELOG.md": {
-          "base_sha256": "3aa7093b0e1f28b4c29a968cb3f9309533fde77df0d786f72f998e3f5ff05c22",
+          "base_sha256": "99caa0149184f4e6ce6e000c83ff17f60b48fb42922d40dd0f7e1cc351dd17ed",
           "reason": "Neutral public release history omits owner names, private quotations, hand-off details, private research-ledger metadata and real Palette-run date/count/size statistics. Retains technical behavior, test history and known limits."
         },
         "tests/seam_playbook_tests.py": {
-          "base_sha256": "1260654ed1f438224498d94c201f835d829a13a33b1147569eaaf09d81a6f6aa",
+          "base_sha256": "e9f78ca015ce22cf13e6cdf32a63dd9e7da0eada2d951d6432c606c80fa6cc38",
           "reason": "Anonymises the opening docstring and replaces the two private research-fingerprint wording pins with two exact public-edition provenance/disclosure phrases. All helper fixtures, behavioral assertions, negative controls and public donor pin assertions remain unchanged."
         },
         "tests/trace_tests.py": {
-          "base_sha256": "cee58c8ae8cac478b8a9c9d35e15ee51009f96e4874c64037b9fa71f14216f54",
+          "base_sha256": "df5d5423e6145d683234c8a92ded5b225d1a23a1662f88a9421136543e753115",
           "reason": "Only the opening module docstring is anonymised, removing owner name and private conversation quotation. All imports, fixtures, assertions, controls and executable test logic are unchanged."
         },
         "tests/seam_ledger_tests.py": {
-          "base_sha256": "087fb3e507dfcc697694a71b82f88cc2c5bbc61695ff25c4f4e86fff4ab2d5a1",
+          "base_sha256": "e20f9100c4ecfe05a9859ce2903c699276bcd8266e962f4c295aec825d6e9834",
           "reason": "Canonical frozen digest/count (36 files) verified before projecting exactly the fourteen declared evidence exclusions and two historical research overlays. Pins the derived public frozen digest and count; all frozen schemas/fixtures and digest assertion logic remain unchanged. No assertion is skipped."
         },
         "references/seam-playbook.md": {
-          "base_sha256": "244409f6f69e01dbb8860584639bcd25adc9c5c05d7863f0bb0d8d62ac206400",
+          "base_sha256": "e581041f2d4c62c283f1ae719fb1c610e3dfb82c188053fb7cf0af91e7d90d7b",
           "reason": "Omits two private research-artifact hash prefixes, internal research-record navigation and account-specific observation attribution. Retains every public donor pin/citation, attribution and qualification limit."
         },
         "tests/speed_round_tests.py": {
           "base_sha256": "76e9e6e3e71a9feb57beb9aac055dea2546c7eea7370a1ac656d64a182aab2b4",
           "reason": "Only the module docstring changes: omit private Palette-run date and aggregate statistics. Every executable fixture, assertion and control is unchanged."
+        },
+        "tests/speed_lessons_tests.py": {
+          "base_sha256": "ddcd2c8181f10b3bd01de62004109efb3112f5ea1a8186e765bf8793f077bb5f",
+          "reason": "Omit private session references in the suite introduction. Preserve all checks."
         }
       }
     },

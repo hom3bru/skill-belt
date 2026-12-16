@@ -107,3 +107,9 @@ The new design comparison, continuation seam ledger, standard-library JS/TS seam
 Private profiles, local receipts and review transcripts are not runtime requirements of either edition. Public code still supports explicitly supplied private profiles and evidence at runtime. Palette guidance describes the optional public command interface and missing-tool fallback; no library records or local configuration are bundled. Existing ownership and proprietary terms are unchanged.
 
 Local release preparation runs only the collection manifest/structure checks and these two skills' suites. Full collection verification is deliberately deferred to CI before publication; unrelated toolkit suites are not rerun locally.
+
+## Frankenmine 0.3.9
+
+The source snapshot is `eb57b992b4d7953836b8f56b992b63ccca108903`. This edition includes changes from 0.3.5 through 0.3.9. The [contributor notes](../skills/frankenmine/references/research.md#contributor-refresh-through-039) map changes from five upstream contributors to local implementations. The package adds no runtime dependency on those repositories.
+
+The public build retains the previous historical evidence exclusions and synthetic fixture. Overlays remove local session references and personal attribution from release prose and test introductions. Package checks validate the distributed files and synthetic behavior. Live-agent qualification remains separate.

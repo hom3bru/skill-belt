@@ -162,16 +162,16 @@ def run_tests(test, scratch):
     test("salvage: policy preserves copyright and noncopyright boundaries", policy)
 
     def package_version():
-        archive_path = root / "frankenmine-0.3.4.skill"
+        archive_path = root / "frankenmine-0.3.9.skill"
         result = subprocess.run([sys.executable, "-B", str(PACKAGE / "scripts/package.py"),
                                  "--output", str(archive_path)], capture_output=True, text=True, timeout=60)
         assert result.returncode == 0, result.stdout + result.stderr
         with zipfile.ZipFile(archive_path) as archive:
             manifest = json.loads(archive.read("frankenmine/MANIFEST.json"))
-            assert manifest.get("version") == "0.3.4", manifest.get("version")
+            assert manifest.get("version") == "0.3.9", manifest.get("version")
             names = {r["path"] for r in manifest["files"]}
             assert {"tests/licence_salvage_tests.py", "tests/licence_salvage_controls.py"} <= names
-        return "0.3.4 archive manifest includes salvage tests and controls"
+        return "0.3.9 archive manifest includes salvage tests and controls"
     test("salvage: package manifest carries release version and controls", package_version)
 
 
