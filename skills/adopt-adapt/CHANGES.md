@@ -1,3 +1,10 @@
+# adopt-adapt 3.0.0-grok-draft.r37.1
+
+- Rank a pinned source tree by recipient needs and make a second pass for overlooked mechanisms. Include configuration, manifests and local imports.
+- Check the displayed ranges against Git blobs and recipient quotes against an authorized snapshot. Use bounded source packets to identify outstanding reads before scoring. Read receipts establish delivery only.
+- Clarify routing for whole-skill reviews, individual mechanisms and governed changes. Keep unsupported findings open.
+- This public draft retains neutral evaluation fixtures. Formal host and behavioral qualification remain incomplete.
+
 # adopt-adapt 3.0.0-grok-draft.r24.7 — explicit verdict proof
 
 ALREADY-COVERED requires cited normal activation and the exact recipient mechanism at the verdict. Missing proof means INCONCLUSIVE unless independent grounds justify DISCARD. The no-patent-grant clarification covers idea-only and reuse routes; RED/UNKNOWN blocked parts receive no transfer plan or test, while YELLOW transfer contracts remain available. The development baseline key and wording controls were corrected. Saved-answer checks establish instruction boundaries, not fresh model runs or native activation. Formal behavioral and multi-host qualification remain incomplete.

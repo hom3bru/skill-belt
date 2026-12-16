@@ -90,6 +90,10 @@ Profile deny-list values stay in the local profile outside Git. Only an example 
 
 Adopt-adapt r24.2 derives from canonical `7769cdc`, following the six-file r24.1 salvage commit `c39f21d` and Palette branch `584fc22`. Its approved word ceilings are unchanged. The Palette entrypoint pointer moves to the review record to make room for the profile reference. The eight private resources remain excluded, trigger evals keep their neutral overlay and release.json is regenerated after staging. Canonical gates collected 503 tests with 502 passed and the documented Windows symlink skip. These package and helper checks leave formal behavioral and multi-host qualification incomplete.
 
+## Adopt-adapt r37.1
+
+The adopt-adapt package comes from source commit `aa956dd9e0473e226530d33dbfd0c58958b2ed10`. The public build excludes the same eight private resources, retains the neutral trigger cases and comment overlay, and replaces the changelog with public release notes. Its release manifest is regenerated from the distributed files. Research workspaces, host logs and local installations are outside this edition. The other toolkits retain their existing snapshots.
+
 ## Public edition update: adopt-adapt r24.7 and Frankenmine 0.3.4
 
 This update reads full repository archives at adopt-adapt commit `406d2142b39983bb251587ce6000c103b0849202` and Frankenmine commit `5d6c51ffd0275c0763e4fd2bfb43b5acb52bf9ed`. The skill subdirectories are the build inputs; canonical repositories are only read. Other skill snapshots remain exactly as in the collection base. Historical sections above describe earlier editions, not current qualification.

@@ -8,6 +8,7 @@ QUEUE: #1 <source> → <recipient> — READY (manual assessment); machine valida
 
 SOURCE: <canonical locator> @ <commit / release / DOI version / doc date + content hash>
 Inspected: <files or sections read, with lines>; blind spots: <what was not read and why>
+Mechanisms: <each: level, where seen; its pair or a no-need note naming needs compared>
 RECIPIENT: <root> @ <branch> <HEAD>; dirty files relied on: <list>; rules read: <path (date)>
 
 Refutation targets (written before the deep seam read):
@@ -34,4 +35,4 @@ VERDICT: <result> | fit not scored (bounded route) | mechanism <0-3>/3 | confide
 Summary: what it is · the mechanism · the benefit · the limit · next check ID (single lead: the check)
 ```
 
-Confidence follows the ladder: any decisive CLAIMED or inferred claim means `low`, and `high` needs WIRED or above with at least one TESTED or OBSERVED claim, which also requires an independent review (SKILL.md §4, §7).
+Confidence follows the ladder (SKILL.md §4): a decisive CLAIMED or inferred claim means `low`; `high` also needs an independent review (§7).

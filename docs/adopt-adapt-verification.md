@@ -1,6 +1,6 @@
 # Current and historical adopt-adapt verification
 
-The current public edition derives from r24.7 at `406d214`. It adds scoped video evidence, independent build-own guidance and checker/wording enforcement. The earlier r24.2 and r18 results below remain historical: they do not qualify the current bytes. Local r24.7 preparation checks the public package and its authored helper suite; formal behavior, native activation and multi-host qualification remain incomplete.
+The current edition derives from r37.1 at `aa956dd`. It adds pinned acquisition, citation replay and a pre-verdict check for missing source ranges. Run the collection verifier to check the public snapshot. Its tests cover packet integrity, partial reads, and rejection of mismatched receipts. A complete delivery log cannot establish reader comprehension or complete mechanism discovery. Historical results below apply only to the editions named. Native activation and formal multi-host qualification remain incomplete.
 
 The historical r24.2 release advanced the edition to `3.0.0-grok-draft.r24.2` with Palette logging and a local-profile reference. Its package and helper gates were recorded in that release's receipts. Formal behavior and multi-host qualification remain incomplete. The r18 evidence below applies to the exact earlier bytes and host conditions it names.
 

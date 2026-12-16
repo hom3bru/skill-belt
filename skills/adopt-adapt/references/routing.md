@@ -22,11 +22,11 @@ Confidence: **high** = user named it or the cwd/target path is inside that recip
 
 ## 2. Decide
 
-1. Explicit user naming wins and is never dropped. Autodetected profiles are **added** only at medium+ unless the user asked for breadth. A named recipient package overrides generic host-path and outer launch-repository hints for that target; add another profile only for a separately requested recipient or receiving seam. A donor mentioning a recipient's name does not make it a recipient.
-   Explicit recipient roots/rules win over outer cwd. Fixture-only work uses generic until project identity is established; it cannot establish live wiring. Domain is only a routing clue. Discoveries may update routing within scope after recipient inspection; retain named recipients and SELF restrictions. Apparent unrelatedness supplies no deduction; unknown connections stay open. Do not expand a named assessment into every project.
-2. **Never select `self` without explicit intent** (SKILL.md §0.9). A donor that is a skill makes `self` a candidate only: mention it as "possible SELF lesson, not evaluated" and stop there.
-3. Ask the user **only** when a wrong route has real consequence: (a) the plan would touch a governed, frozen or locked-perimeter path named in a profile; (b) `self` is plausible but not explicit; (c) the top two candidates have *opposite* hard rules for the same artifact and the user must pick. Otherwise proceed with all plausible profiles and mark low-confidence ones `(low)` in every heading.
-4. Low-confidence profiles get the shared ledger plus a short fit note; they are not given ADOPT/ADAPT without an inspected receiving seam. Claims of actual wiring or execution still need the corresponding evidence (SKILL.md §0.7, §8).
+1. Keep all named recipients. Explicit roots override cwd. Donor names aren't targets. Fixture-only assessments use generic until identity is established and cannot prove live wiring.
+2. Named targets exclude implied profiles. Exception: evaluating an entire agent skill for SELF requires both self and coding-workflow (host integration). Borrowing a specific technique for SELF stays self only.
+3. Otherwise include all medium+ matches. Unnamed development work including verify scripts for a port goes to coding-workflow. News deduplication spans extraction and lead discovery when both profiles exist.
+4. Never select SELF without explicit intent. Confirm a specific governed/frozen/perimeter change (including entity-resolution ports), ambiguous SELF intent or conflicting hard rules requiring a choice. General evaluations, multiple named recipients and skill donors alone require no confirmation.
+5. Low-confidence profiles get the shared ledger plus a short fit note; they are not given ADOPT/ADAPT without an inspected receiving seam. Claims of actual wiring or execution still need the corresponding evidence (SKILL.md §0.7, §8).
 
 ### Named skill recipient roots
 
@@ -48,7 +48,7 @@ No bleed: a recipient's rule, flag, perimeter or rubric is applied only to that 
 
 Preserve every selected recipient's assessment; a best-fit target does not replace the others. Intent, purpose, domain and language are discovery clues, never grounds to drop a source/recipient pair or apply a score penalty. Negative findings must name a concrete recipient need/assumption, mechanism limitation, evidence gap or actual transfer burden.
 
-Typical conflicts to surface, not resolve silently: an anti-detect crawler → algorithm-only ADAPT where a profile permits it vs not applicable where it forbids it; a Python library → attributed port where dependencies are frozen vs DISCARD where a new framework is banned; a hosted service → DISCARD everywhere unless a profile records it as already paid.
+Surface conflicts over egress, dependency freezes and paid services separately per recipient.
 
 ## 4. Output
 

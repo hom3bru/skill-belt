@@ -16,7 +16,7 @@ from unittest import mock
 from test_aa import aa, fixture, SCRIPT
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "3.0.0-grok-draft.r24.7"
+VERSION = "3.0.0-grok-draft.r37.1"
 
 # What a run actually loads (fourth pass): SKILL.md, routing.md and the generated routing index
 # (`aa.py routing-index`), then only the chosen profile, the shared vocabulary that §0.7 makes normative and the
@@ -59,6 +59,10 @@ GATED_INTAKE_SKILL_DONOR_SET = (*GATED_SKILL_DONOR_SET, "references/source-intak
 # what unblocks it; a licence that grants no patent rights is not a patent signal) add 33 measured words to
 # SKILL.md (3,323 to 3,356) and 24 to references/legal.md. The entrypoint ceiling is the measured 3,356; every
 # route ceiling rises by the measured 57, keeping its prior headroom. Evidence: CHANGES.md r24.6.
+# r25: the fast bounded route is paid for by consolidating efficient-runs.md and one SKILL.md §1 sentence;
+# no ceiling changes (CHANGES.md r25).
+# r26: mechanism disposition and need-matched donor reads in the route are paid for by deletions in
+# efficient-runs.md and the bounded template; no ceiling changes (CHANGES.md r26). r27/r28: the route loses three restatements; whole-file and definition reads live in the verifier template only (CHANGES.md r28).
 BUDGET_SKILL = 3356
 BUDGET_BOUNDED = 11048
 BUDGET_SKILL_DONOR = 16912

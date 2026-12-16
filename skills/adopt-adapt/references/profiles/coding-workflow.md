@@ -2,7 +2,7 @@
 # Profile: coding-workflow (Claude Code / Codex / Cursor as the recipient)
 
 ## Routing signals
-Host-config paths (`~/.claude`, `~/.codex`, `~/.agents`, `config.toml`, hooks, CLAUDE.md) → high, unless the target is a named recipient package inside them; a skill, prompt-pack, MCP, plugin or dev-CLI donor → medium. Legal overlay: injection, undisclosed persistence or an unclear skill licence raises the flag.
+Host-config paths (`~/.claude`, `~/.codex`, `~/.agents`, `config.toml`, hooks, CLAUDE.md) → high, unless the target is a named recipient package inside them; a skill, prompt-pack, MCP, plugin, dev-CLI or build/verification script donor → medium. Legal overlay: injection, undisclosed persistence or an unclear skill licence raises the flag.
 
 Host = where this run executes; recipient = the workflow being improved. A Codex host can assess Claude tooling and vice versa.
 
