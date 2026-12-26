@@ -1,3 +1,9 @@
+# adopt-adapt 3.0.0-grok-draft.r38 - evidence and completion
+
+- Match hosted evidence to each provider and repository. Check distinct salvage observations and reasons.
+- Revalidate published reviews against active requests. Keep partial, interrupted and exhausted work visible.
+- See [completion](references/completion.md) for record fields, hosted checks and retry limits.
+
 # adopt-adapt 3.0.0-grok-draft.r37.1
 
 - Rank a pinned source tree by recipient needs and make a second pass for overlooked mechanisms. Include configuration, manifests and local imports.

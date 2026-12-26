@@ -18,6 +18,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import unicodedata
 from datetime import datetime, timezone
 
 AXES = ("algorithms", "error_handling", "data_structures", "security_compliance", "performance")
@@ -276,6 +277,21 @@ class Invalid(ValueError):
 def require(ok, message):
     if not ok:
         raise Invalid(message)
+
+
+GENERIC_SALVAGE_NOTES = {
+    "", "x", "none", "nothing", "n a", "na", "nil", "no", "nope", "empty",
+    "same", "tbd", "todo", "skip", "skipped", "pass", "ok", "null",
+    "none found", "nothing found", "not applicable", "no salvage",
+    "nothing to see here", "no findings", "none observed", "nothing useful", "no value",
+}
+
+
+def _check_salvage_note(axis, note):
+    norm = re.sub(r"[\W_]+", " ", unicodedata.normalize("NFKC", note).casefold()).strip()
+    require(norm not in GENERIC_SALVAGE_NOTES and len(norm) >= 8,
+            f"salvage.{axis}.note must be specific and evidenced, not a generic placeholder")
+    return norm
 
 
 def nonempty(value):
@@ -938,9 +954,13 @@ def _validate(record, root, live):
         check_subsystems(cov, ev, executions, source)
         hunt = ledger.get("salvage")
         require(isinstance(hunt, dict) and set(AXES) <= set(hunt), "all five salvage axes required")
+        observations = set()
         for axis, row in hunt.items():
             require(nonempty(axis), "salvage area name must be nonempty text")
             strings(row, ("result", "note"), axis)
+            observation = _check_salvage_note(axis, row["note"])
+            require(observation not in observations, f"salvage.{axis}: repeated note, give an independent observation and rationale")
+            observations.add(observation)
             require(row["result"] in {"found", "none", "not-applicable"}, "unknown salvage requires incomplete state")
             es = refs(row.get("evidence"), ev, axis)
             require(all(e["subject"] == source["id"] and e["read_scope"] != "unread" for e in es), "salvage evidence wrong source or unread")
@@ -1281,7 +1301,7 @@ def render_shared_donor(source, items, identity, common):
                 lines.extend(render_subsystems(value))
             else:
                 for axis, row in value.items():
-                    lines.append(f"- {text(axis)}: {text(row['result'])} — {text(row['note'])} [{text(', '.join(row['evidence']))}]")
+                    lines.append(f"- {text(axis)}: {text(row['result'])} — {text(row['note'])} [{text(', '.join(row['evidence']))}] {text(row.get('reason') or '')}")
     if common:
         lines.append(f"- Exact common review for pairs {', '.join(x['id'] for x in items)}: {', '.join(common)}. Each pair below explicitly references this basis.")
         lines.extend(render_review_fields(items[0]["ledger"], common))
@@ -1363,7 +1383,7 @@ def _render_checked(record, contract):
     if frontier:
         lines.extend(_frontier_lines(record))
     if contract["outstanding"]:
-        lines.extend(["## Outstanding coverage", "", *[f"- {text(value)}" for value in contract["outstanding"]], ""])
+        lines.extend(["**PARTIAL — coverage incomplete.**", "", "## Outstanding coverage", "", *[f"- {text(value)}" for value in contract["outstanding"]], ""])
     if contract["coverage"]:
         lines.extend(["## Source / recipient coverage", "", "| Source | Recipient | State | Unresolved coverage |", "| --- | --- | --- | --- |"])
         lines.extend(f"| {text(row['source'])} | {text(row['recipient'])} | {text(row['state'])} | {text(', '.join(row['unresolved_roles']) or 'none')} |" for row in contract["coverage"])
@@ -1560,7 +1580,68 @@ def _write_checked_report(record, root, context, report, output, live=True):
     return output
 
 
-def finalize(record_path, output, complete=False, index=None):
+def _request_binding(session_id):
+    if not session_id:
+        return None, None
+    spec = importlib.util.spec_from_file_location("aa_stop_hook", Path(__file__).with_name("aa_stop_hook.py"))
+    hook = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(hook)
+    state = hook._load_state(session_id)
+    if state.get("armed") and state.get("session_id") == session_id:
+        return state["request_id"], state["turn_id"]
+    return None, None
+
+
+def verify_finalization(receipt):
+    """Re-derive the status and exact report from the live run, never from log assertions."""
+    root = _unlinked_output(receipt["run_dir"])
+    sidecar = contained(root, "finalize-receipt.json")
+    require(receipt["schema_version"] == 2 and load(sidecar) == receipt, "finalization sidecar differs")
+    record_path = contained(root, receipt["record_path"])
+    raw = record_path.read_bytes()
+    require(digest(raw) == receipt["record_sha256"], "record changed")
+    record = json.loads(raw.decode("utf-8-sig"))
+    status, context = _checked_contract(record, root)
+    require(status["recording"] in {"recorded", "indexed"}, "recording missing")
+    intake = context["read_bytes"]("intake.json")
+    require(digest(intake) == receipt["intake_sha256"] and
+            json.loads(intake)["inputs_sha256"] == receipt["inputs_sha256"], "intake or inputs changed")
+    require(receipt["sources"] == [s["locator"] for s in record["sources"]] and
+            receipt["resolved_sources"] == [s.get("resolved_locator") or s["locator"] for s in record["sources"]],
+            "receipt source list changed")
+    require(receipt["complete"] is status["complete"] and
+            receipt["mode"] == ("complete" if status["complete"] else "partial") and
+            receipt["outstanding"] == status["outstanding"], "coverage differs")
+    report = _unlinked_output(receipt["report_path"]).read_bytes()
+    require(digest(report) == receipt["report_sha256"] and
+            report == _render_checked(record, status).encode("utf-8"), "report changed")
+    _guard_checked(record, root, context)
+    require(load(sidecar) == receipt, "finalization changed during verification")
+    return status
+
+
+def _receipt_destinations(root, output, receipt_log, context):
+    sidecar = contained(root, "finalize-receipt.json")
+    log = _unlinked_output(receipt_log) if receipt_log else None
+    paths = [output, sidecar] + ([log] if log else [])
+    used = {(root / rel).resolve() for rel in context["_reads"].hashes}
+    for path in paths:
+        key = path.resolve()
+        require(key not in used and not any(key in other.resolve().parents for other in paths),
+                "conflicting report, receipt, log or input paths")
+        require(not path.exists() or (path.is_file() and path.stat().st_nlink == 1),
+                "receipt destination must be a regular, unshared file")
+        used.add(key)
+    previous = sidecar.read_bytes() if sidecar.exists() else None
+    if previous is not None:
+        prior = json.loads(previous)
+        require(isinstance(prior, dict) and prior.get("run_dir") == str(root.resolve()) and
+                prior.get("schema_version") in {1, 2} and prior.get("report_sha256"),
+                "unrecognized existing finalize receipt")
+    return sidecar, log, previous
+
+
+def finalize(record_path, output, complete=False, index=None, session_id=None, turn_id=None, receipt_log=None):
     """Read back, render and check one saved snapshot; never publish externally.
 
     Caches stay inside this operation. Live byte guards bracket the writes, so
@@ -1574,11 +1655,37 @@ def finalize(record_path, output, complete=False, index=None):
     report_bytes = report.encode("utf-8")
     receipt_bytes = (json.dumps(intake, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
     _guard_checked(record, root, context)
-    output.parent.mkdir(parents=True, exist_ok=True)
-    _unlinked_output(output)
+    sidecar, log_path, previous = _receipt_destinations(root, output, receipt_log, context)
+    request_id, expected_turn = _request_binding(session_id)
+    require(not expected_turn or not turn_id or expected_turn == turn_id, "turn ID does not match armed request")
+    report_sha = digest(report_bytes)
+    bound_receipt = {
+        "schema_version": 2,
+        "request_id": request_id,
+        "intake_sha256": digest(receipt_bytes),
+        "timestamp_utc": now(),
+        "mode": "complete" if contract["complete"] else "partial",
+        "complete": bool(contract["complete"]),
+        "complete_requested": bool(complete),
+        "outstanding": list(contract["outstanding"]),
+        "run_dir": str(root.resolve()),
+        "record_path": target.name,
+        "record_sha256": intake["recording"]["sha256"],
+        "inputs_sha256": intake["inputs_sha256"],
+        "sources": [s["locator"] for s in record["sources"]],
+        "resolved_sources": [s.get("resolved_locator") or s["locator"] for s in record["sources"]],
+        "report_path": str(output),
+        "report_sha256": report_sha,
+        "session_id": session_id or None,
+        "turn_id": turn_id or expected_turn,
+    }
+    bound_bytes = (json.dumps(bound_receipt, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
     created = False
+    published = False
     receipt_written = False
     try:
+        output.parent.mkdir(parents=True, exist_ok=True)
+        _unlinked_output(output)
         # Exclusive creation also refuses a destination appearing after preparation.
         with output.open("xb") as stream:
             created = True
@@ -1590,15 +1697,36 @@ def finalize(record_path, output, complete=False, index=None):
         require(contained(root, "intake.json").read_bytes() == receipt_bytes, "recording readback write differs")
         _guard_checked(record, root, context, {"intake.json": receipt_bytes})
         require(_unlinked_output(output).read_bytes() == report_bytes, "report bytes changed during finalization")
+        # The log entry is the last publish step. An orphan entry cannot pass without the exact sidecar.
+        if previous is None:
+            with sidecar.open("xb") as stream:
+                published = True
+                stream.write(bound_bytes)
+        else:
+            require(sidecar.read_bytes() == previous, "concurrent finalization")
+            published = True
+            _save_bytes(sidecar, bound_bytes)
+        require(sidecar.read_bytes() == bound_bytes and output.read_bytes() == report_bytes,
+                "published report or receipt changed")
+        _guard_checked(record, root, context, {"intake.json": receipt_bytes})
+        if log_path:
+            log_path.parent.mkdir(parents=True, exist_ok=True)
+            with _unlinked_output(log_path).open("a", encoding="utf-8", newline="\n") as stream:
+                stream.write(json.dumps(bound_receipt, ensure_ascii=False) + "\n")
     except Exception:
         # Remove/restore only exact bytes this invocation wrote. Preserve concurrent edits.
+        if published and sidecar.is_file() and sidecar.read_bytes() == bound_bytes:
+            if previous is None:
+                sidecar.unlink()
+            else:
+                _save_bytes(sidecar, previous)
         if receipt_written:
             _restore_owned_receipt(root, receipt_bytes, before)
         if created and _unlinked_output(output).is_file() and output.read_bytes() == report_bytes:
             output.unlink()
         raise
-    return {"recording": intake["recording"], "report": str(output), "report_sha256": digest(report_bytes),
-            "contract": contract, "semantic_truth_certified": False, "external_publication": False}
+    return {"recording": intake["recording"], "report": str(output), "report_sha256": report_sha,
+            "receipt": bound_receipt, "contract": contract, "semantic_truth_certified": False, "external_publication": False}
 
 
 def extend_run(record_path, destination, sources, reason):
@@ -1858,6 +1986,9 @@ def main(argv=None):
     p = sub.add_parser("finalize", help="check saved bytes, record readback and exclusively create/check a report in one operation")
     p.add_argument("record"); p.add_argument("--output", required=True); p.add_argument("--index")
     p.add_argument("--complete", action="store_true", help="require closed coverage and every recipient pair before writing")
+    p.add_argument("--session-id", help="optional host session/conversation ID bound into finalize-receipt.json")
+    p.add_argument("--turn-id", help="optional host turn ID bound into finalize-receipt.json")
+    p.add_argument("--receipt-log", help="optional append-only JSONL receipt log path")
     sub.add_parser("routing-index", help="print every installed profile's routing signals (read this, then only the chosen profiles)")
     p = sub.add_parser("outcome", help="append an implemented plan's acceptance-test result next to its verdict; writes only")
     p.add_argument("record"); p.add_argument("--item", required=True); p.add_argument("--result", choices=OUTCOME_RESULTS, required=True)
@@ -1894,7 +2025,12 @@ def main(argv=None):
         elif args.command == "record-readback":
             print(json.dumps(record_readback(args.record, args.index), indent=2))
         elif args.command == "finalize":
-            print(json.dumps(finalize(args.record, args.output, args.complete, args.index), indent=2))
+            sid = args.session_id or os.environ.get("AA_SESSION_ID") or os.environ.get("CLAUDE_SESSION_ID") or os.environ.get("CODEX_THREAD_ID") or os.environ.get("AGY_CONVERSATION_ID")
+            tid = args.turn_id or os.environ.get("AA_TURN_ID")
+            rlog = args.receipt_log or os.environ.get("AA_RECEIPT_LOG")
+            if not rlog and sid and (args.session_id or _request_binding(sid)[0]):
+                rlog = str(Path.home() / ".agents" / "state" / "adopt-adapt-receipts.jsonl")
+            print(json.dumps(finalize(args.record, args.output, args.complete, args.index, session_id=sid, turn_id=tid, receipt_log=rlog), indent=2))
         elif args.command == "outcome":
             append_outcome(args.record, args.item, args.result, args.ledger, args.receipt, args.reason)
             print("Appended outcome next to the original verdict; it is calibration data, never an input to a fresh judgment.")
