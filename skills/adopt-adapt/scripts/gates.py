@@ -7,10 +7,13 @@ import json
 import math
 from pathlib import Path
 import re
+import unicodedata
 from urllib.parse import urljoin, urlsplit, urlunsplit
 
 ROLES = {"repo": ("map", "entrypoint", "callers", "configuration", "tests"),
          "paper": ("method", "results", "limitations")}
+WIKI_PROVIDERS = ("deepwiki", "codewiki")
+PUBLIC_REPO_HOSTS = ("github.com", "gitlab.com", "codeberg.org", "bitbucket.org")
 KIND_ALIASES = {"repository": "repo", "git-repo": "repo", "github-repo": "repo", "research-paper": "paper",
                 "arxiv-paper": "paper", "social-media-post": "social-post"}
 SURFACES = {"full-text", "selected-source", "abstract", "metadata", "media"}
@@ -26,6 +29,85 @@ def canonical_kind(kind):
     key = re.sub(r"[^a-z0-9]+", "-", kind.strip().lower()).strip("-")
     key = KIND_ALIASES.get(key, key)
     return "repo" if key not in ROLES and set(key.split("-")) & REPO_WORDS else key
+
+
+def _repo_target(value, declared=False):
+    """Identify repository roots independently of a producer's type label."""
+    if not text(value):
+        return None
+    try:
+        parts = urlsplit(value.strip())
+        host = (parts.hostname or "").lower().removeprefix("www.")
+    except ValueError:
+        return None
+    if parts.scheme not in {"http", "https"} or host not in PUBLIC_REPO_HOSTS:
+        return None
+    names = parts.path.strip("/").split("/")
+    if host == "gitlab.com":
+        names = names[:names.index("-")] if "-" in names else names
+    elif len(names) > 2:
+        if not declared and names[2] not in {"tree", "src"}:
+            return None  # An issue, release or single file may be the intended source.
+        names = names[:2]
+    if len(names) < 2 or not all(re.fullmatch(r"[\w.-]+", n) and n not in {".", ".."} for n in names):
+        return None
+    names[-1] = names[-1].removesuffix(".git")
+    return host, "/".join(names).casefold()
+
+
+def _wiki_match(value, provider, target):
+    if not target or not text(value):
+        return False
+    try:
+        url = urlsplit(value)
+        host = (url.hostname or "").lower().removeprefix("www.")
+        if url.scheme != "https" or url.username or url.password or url.port not in {None, 443}:
+            return False
+    except ValueError:
+        return False
+    if host != {"codewiki": "codewiki.google", "deepwiki": "deepwiki.com"}[provider]:
+        return False
+    repo_host, slug = target
+    path = url.path.strip("/").casefold()
+    if any(segment in (".", "..") for segment in path.split("/")):
+        return False
+    prefixes = [repo_host + "/" + slug]
+    if repo_host == "github.com":
+        prefixes.append(slug)
+    return any(path == x or path.startswith(x + "/") for x in prefixes)
+
+
+def _wiki_failure(data, outcome):
+    """Match observable retrieval results. A method label alone cannot turn text into a miss."""
+    visible = " ".join(html.unescape(re.sub(r"<[^>]*>", " ", data.decode("utf-8-sig", errors="replace"))).casefold().split())
+    if not visible:
+        return False
+    pattern = {
+        "not-found": r"\b(?:404|410|not found|does not exist|no (?:such )?(?:wiki|repository))\b",
+        "error": r"\b(?:4\d\d|5\d\d|forbidden|denied|error|failed|timed? out|timeout|unavailable|refused|sign in|log in)\b",
+        "stub": r"\b(?:stub|not (?:yet )?(?:indexed|generated)|indexing|no (?:wiki|content)|request (?:a )?wiki|generate (?:a )?wiki|loading)\b",
+    }[outcome]
+    return re.search(pattern, visible) is not None
+
+
+def _wiki_checked(provider, target, coverage, attempts, context, root, contained):
+    def matches(ref):
+        return _wiki_match(context["evidence"][ref]["origin"], provider, target)
+    row = coverage.get(provider, {})
+    # Only direct provider evidence counts here. Ordinary source reads support the map separately.
+    if (row.get("state") == "read" and row.get("surface") in {"full-text", "selected-source"}
+            and row.get("evidence") and all(matches(ref) for ref in row["evidence"])):
+        return True
+    for attempt in attempts:
+        if (attempt["method"].casefold() in {provider, "provider:" + provider}
+                and attempt["outcome"] in {"not-found", "error", "stub"}
+                and _wiki_match(attempt["url"], provider, target)
+                and attempt["evidence"] and all(matches(ref) and
+                    normal_url(context["evidence"][ref]["origin"]) == normal_url(attempt["url"]) and
+                      _wiki_failure(_bytes(context, root, context["evidence"][ref]["path"], contained),
+                                    attempt["outcome"]) for ref in attempt["evidence"])):
+            return True
+    return False
 
 
 METRIC_WORDS = re.compile(r"\b(?:costs?|cheaper|expensive|latency|faster|slower|tokens?|bytes?|memory|throughput|savings?|saves?|speed|improvement|accuracy)\b", re.I)
@@ -209,6 +291,28 @@ def _artifact(node, source, context, root, contained, outstanding):
                      if coverage.get(role, {}).get("state") not in ({"read"} if role == "body" else {"read", "not-applicable"})]
     for role in missing_roles:
         outstanding.append(f"{sid}: {role} coverage unresolved")
+    original = _repo_target(source.get("locator"), kind == "repo")
+    resolved = _repo_target(source.get("resolved_locator"), kind == "repo")
+    if (original or resolved) and kind != "repo":
+        outstanding.append(f"{sid}: repository locator requires repository classification and coverage")
+    if original and resolved and original != resolved:
+        outstanding.append(f"{sid}: conflicting repository identities, reconcile the redirect before completion")
+    if kind == "repo":
+        visibility = source.get("visibility", "unknown")
+        need(isinstance(visibility, str) and visibility in {"public", "private", "unknown"},
+             f"{sid}: source.visibility must be public, private or unknown")
+        public_host = original or resolved
+        if public_host and visibility == "private":
+            note = source.get("visibility_note")
+            key = re.sub(r"[\W_]", "", note.casefold()) if text(note) else ""
+            if len(key) < 12 or len(set(key)) < 5 or key in {"thisisprivate", "privaterepository", "itisaprivaterepo"}:
+                outstanding.append(f"{sid}: public-host repo marked private requires visibility_note explaining why it is not public")
+        elif public_host and visibility == "unknown":
+            outstanding.append(f"{sid}: public-host repo visibility unresolved (set visibility='public' or justify 'private' with visibility_note)")
+        if visibility == "public":
+            for provider in WIKI_PROVIDERS:
+                if not _wiki_checked(provider, public_host, coverage, attempts, context, root, contained):
+                    outstanding.append(f"{sid}: {provider} check unresolved for public repo (record read coverage or evidenced miss attempt)")
     # All declared read source captures are inspected for links, not just an agent-chosen shortlist.
     captures = [e for e in context["evidence"].values() if e["subject"] == sid and e["read_scope"] != "unread"
                 and e.get("artifact_kind", "source") == "source"]
@@ -596,6 +700,13 @@ def check(record, root, context, contained, intake=None, complete=False):
     for item in context["items"].values():
         if item["state"] != "READY":
             outstanding.append(f"{item['id']}: {item['source']} → {item['recipient']} is {item['state']}")
+            if item["state"] == "BLOCKED":
+                readable = any(e["subject"] == item["source"] and e["read_scope"] != "unread"
+                               and e.get("artifact_kind", "source") == "source"
+                               and _usable_capture(e, context, root, contained)
+                               for e in context["evidence"].values())
+                gap = "review readable material separately from the blocker" if readable else "obtain access to source"
+                outstanding.append(f"{item['id']}: salvage unfinished, {gap}")
             rows = unique(item.get("ledger", {}).get("measurements", []), "measurements")
             for row in rows.values():
                 _measurement(row, item, context, root, contained)
@@ -603,6 +714,22 @@ def check(record, root, context, contained, intake=None, complete=False):
         else:
             need(not missing[item["source"]] or item["decision"]["result"] == "INCONCLUSIVE",
                  "unread coverage can support INCONCLUSIVE, not a completed transfer/rejection")
+            # Old ledgers may still be read as partial. Require independent reasons to certify coverage.
+            reasons = set()
+            for area, entry in item["ledger"]["salvage"].items():
+                for ref in entry["evidence"]:
+                    evidence = context["evidence"][ref]
+                    scope = re.sub(r"[\W_]+", "", evidence["read_scope"].casefold())
+                    if (len(scope) < 3 or scope in {"read", "full", "all", "complete", "reviewed", "done", "unknown"}
+                            or not _usable_capture(evidence, context, root, contained)):
+                        outstanding.append(f"{item['id']}: salvage.{area} needs usable evidence and a specific read_scope")
+                        break
+                rationale = entry.get("reason")
+                key = re.sub(r"[\W_]+", "", unicodedata.normalize("NFKC", rationale).casefold()) if text(rationale) else ""
+                if (len(key) < 8 or key in reasons or key == re.sub(r"[\W_]+", "", unicodedata.normalize("NFKC", entry["note"]).casefold())
+                        or key in {"nothingfound", "notapplicable", "nothingtoseehere", "nofindings"}):
+                    outstanding.append(f"{item['id']}: salvage.{area} needs a distinct reason")
+                reasons.add(key)
             rows, lead = _decision(item, context, root, contained, record["schema_version"])
             if record["schema_version"] == 3:
                 _check_lead(item, context, clusters, recipient_checks)

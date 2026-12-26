@@ -2,7 +2,7 @@
   "format": "skill-belt-public-build-1",
   "skills": {
     "adopt-adapt": {
-      "notes": "r37.1 scoped draft from canonical aa956dd. Preserves private exclusions and neutral routing cases. Adds pinned discovery, evidence replay and bounded source reads. Formal behavioral and multi-host qualification remain incomplete.",
+      "notes": "r38 scoped draft. Public edition derived from the source manifest pinned in docs/provenance.md. The same private exclusions and neutral routing cases apply. Formal agent qualification remains incomplete.",
       "exclude": [
         "references/historical-findings.md",
         "references/profiles/aliases.json",
@@ -15,8 +15,8 @@
       ],
       "overlays": {
         "CHANGES.md": {
-          "base_sha256": "0df4a3d362d99411de536d86fb20e07fd34c05104c811a640a2d974edd567709",
-          "reason": "Re-derived r37.1 public release summary; omits private thread IDs, development paths, case keys and local review records. Retains historical public release notes and qualification limits."
+          "base_sha256": "39ade5118d5c4d0a5579f1758320ed09864e20b757d25de6ddd25c2f56caa7fa",
+          "reason": "Release notes for r38 retain the prior public history and omit private research, identifiers and local records."
         },
         "evals/trigger-evals.json": {
           "base_sha256": "752d857dbd0e19235a3e2135b271071f77b21b7eba2a9ebab35708fc2051cfa6",

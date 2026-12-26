@@ -10,7 +10,7 @@ import sys
 import tempfile
 
 NAME = "adopt-adapt"  # R3: was adopt-adapt-v2
-VERSION = "3.0.0-grok-draft.r37.1"
+VERSION = "3.0.0-grok-draft.r38"
 REQUIRED = {"references/re-methods.md", "references/re-source-review-2026-10-10.md", "tests/test_re_methods.py", "SKILL.md", "agents/openai.yaml", "scripts/aa.py", "scripts/package.py", "references/routing.md", "references/profiles/coding-workflow.md", "references/profiles/self.md", "references/profiles/generic.md", "references/due-diligence.md", "references/transfer.md", "references/python-to-typescript.md", "references/records.md", "references/evaluation.md", "references/evolution.md", "references/lessons.md", "references/output-template.md", "references/legal.md", "references/closed-source.md", "references/web-forensics.md", "references/re-verification.md", "references/hook-intake.md", "references/checker-honesty.md", "references/legal-research.md", "CHANGES.md", "evals/trigger-evals.json", "tests/test_aa.py", "tests/test_package.py", "tests/calibration-cases.json"}
 REQUIRED |= {"scripts/execution.py", "scripts/research.py", "references/execution.md", "tests/test_execution.py", "tests/test_research.py", "tests/test_evidence_workflow.py"}
 REQUIRED |= {"references/narrative-review.md", "tests/test_narrative_scope.py"}
@@ -31,6 +31,8 @@ REQUIRED |= {"scripts/gates.py", "references/gates.md", "tests/gate_fixtures.py"
 REQUIRED |= {"scripts/acquisition.py", "references/efficient-runs.md", "tests/test_acquisition.py", "tests/test_efficiency.py"}  # shared acquisition and operation-local checks
 REQUIRED |= {"references/palette.md", "references/user-profile.md"}
 REQUIRED.add("tests/test_frontier.py")
+REQUIRED |= {"scripts/aa_stop_hook.py", "tests/test_enforcement_gate.py", "tests/test_completion.py",
+             "references/completion.md"}
 REQUIRED |= {"tests/test_licence_build_own.py", "references/legal-build-own.md"}
 REQUIRED.add("evals/approved-word-ceilings.json")
 REQUIRED |= {"references/video-evidence.md", "tests/test_video_evidence.py"}
