@@ -31,27 +31,40 @@ def canonical_kind(kind):
     return "repo" if key not in ROLES and set(key.split("-")) & REPO_WORDS else key
 
 
-def _repo_target(value, declared=False):
+def _repo_target(value, declared=False, *, public_custom=False):
     """Identify repository roots independently of a producer's type label."""
     if not text(value):
         return None
     try:
         parts = urlsplit(value.strip())
-        host = (parts.hostname or "").lower().removeprefix("www.")
+        hostname = (parts.hostname or "").lower()
+        port = parts.port
     except ValueError:
         return None
-    if parts.scheme not in {"http", "https"} or host not in PUBLIC_REPO_HOSTS:
+    if parts.scheme not in {"http", "https"} or not hostname:
         return None
+    host = hostname.removeprefix("www.")
+    custom = host not in PUBLIC_REPO_HOSTS
+    if custom:
+        # A URL on an unfamiliar host is a wiki target only for an explicitly public repo.
+        if not public_custom or parts.username is not None or not re.fullmatch(r"[\w.-]+", hostname):
+            return None
+        host = hostname
+        if port is not None and port != (443 if parts.scheme == "https" else 80):
+            host += f":{port}"
     names = parts.path.strip("/").split("/")
-    if host == "gitlab.com":
+    if custom or host == "gitlab.com":
         names = names[:names.index("-")] if "-" in names else names
     elif len(names) > 2:
         if not declared and names[2] not in {"tree", "src"}:
             return None  # An issue, release or single file may be the intended source.
         names = names[:2]
-    if len(names) < 2 or not all(re.fullmatch(r"[\w.-]+", n) and n not in {".", ".."} for n in names):
+    if len(names) < 2:
         return None
     names[-1] = names[-1].removesuffix(".git")
+    segment = r"[\w.~-]+" if custom else r"[\w.-]+"
+    if not all(re.fullmatch(segment, n) and n not in {".", ".."} for n in names):
+        return None
     return host, "/".join(names).casefold()
 
 
@@ -71,6 +84,9 @@ def _wiki_match(value, provider, target):
     path = url.path.strip("/").casefold()
     if any(segment in (".", "..") for segment in path.split("/")):
         return False
+    # Unknown forges can nest groups arbitrarily. A longer path may be a different repo.
+    if repo_host not in PUBLIC_REPO_HOSTS:
+        return path == repo_host + "/" + slug
     prefixes = [repo_host + "/" + slug]
     if repo_host == "github.com":
         prefixes.append(slug)
@@ -291,8 +307,9 @@ def _artifact(node, source, context, root, contained, outstanding):
                      if coverage.get(role, {}).get("state") not in ({"read"} if role == "body" else {"read", "not-applicable"})]
     for role in missing_roles:
         outstanding.append(f"{sid}: {role} coverage unresolved")
-    original = _repo_target(source.get("locator"), kind == "repo")
-    resolved = _repo_target(source.get("resolved_locator"), kind == "repo")
+    public_custom = kind == "repo" and source.get("visibility") == "public"
+    original = _repo_target(source.get("locator"), kind == "repo", public_custom=public_custom)
+    resolved = _repo_target(source.get("resolved_locator"), kind == "repo", public_custom=public_custom)
     if (original or resolved) and kind != "repo":
         outstanding.append(f"{sid}: repository locator requires repository classification and coverage")
     if original and resolved and original != resolved:

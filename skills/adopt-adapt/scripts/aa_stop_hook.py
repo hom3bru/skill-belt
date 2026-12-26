@@ -89,11 +89,24 @@ def is_injected_message(text: str) -> bool:
     return any(p.search(text) for p in INJECTED_PATTERNS)
 
 
-def extract_urls(text: str) -> list[str]:
+NON_SOURCE_LABEL = re.compile(r"\b(?:recipient|target|context)(?:\s+(?:repo(?:sitory)?|url))?\s*[:=]\s*<?$", re.I)
+RECIPIENT_AFTER_SOURCE = re.compile(
+    r"[\s,]*(?:(?:with|using)\s+adopt[- /]adapt\s+)?for\s+(?:(?:the\s+)?(?:recipient|target)\s+)?<?", re.I,
+)
+
+
+def extract_urls(text: str, *, sources_only: bool = False) -> list[str]:
     stripped = FENCE_RE.sub(" ", text)
     seen: list[str] = []
-    for m in URL_RE.findall(stripped):
-        u = _norm_url(m)
+    previous = 0
+    for match in URL_RE.finditer(stripped):
+        # Classify each occurrence before deduplication. Keep ambiguous URLs as donors.
+        between = stripped[previous:match.start()]
+        previous = match.end()
+        if sources_only and (NON_SOURCE_LABEL.search(between) or
+                             (seen and RECIPIENT_AFTER_SOURCE.fullmatch(between))):
+            continue
+        u = _norm_url(match.group())
         if u not in seen:
             seen.append(u)
     return seen
@@ -116,7 +129,7 @@ def should_arm(active_text: str) -> tuple[bool, list[str]]:
     explicit = ADOPT_ADAPT_RE.search(active_text)
     batch = len(urls) >= 2 and (EVAL_VERBS_RE.search(active_text) or
                                 re.search(r"\b(?:useful|worth|compare|check these)\b", active_text, re.I))
-    return bool(bare or explicit or batch), urls
+    return bool(bare or explicit or batch), extract_urls(active_text, sources_only=True)
 
 
 def _safe_id(value: str) -> str:

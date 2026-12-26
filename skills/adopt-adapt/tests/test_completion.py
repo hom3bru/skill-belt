@@ -54,6 +54,57 @@ class CompletionTests(unittest.TestCase):
     def stop(self):
         return hook.handle("codex", "stop", {"session_id": self.sid})
 
+    def test_recipient_url_is_not_a_second_donor(self):
+        prompt = f"Evaluate {URL} with adopt-adapt for https://github.com/example/recipient"
+        hook.handle("codex", "prompt", dict(self.prompt, prompt=prompt, turn_id="two"))
+        self.wikis()
+        self.finish()
+        self.assertEqual(self.stop(), {})
+        self.assertEqual(hook._load_state(self.sid)["status"], "COMPLETE")
+
+    def test_explicit_context_and_recipient_labels_preserve_all_donors(self):
+        target = "https://github.com/example/recipient"
+        second = "https://example.org/other"
+        for prompt in (f"Recipient: {target}\nEvaluate {URL} and {second} with adopt-adapt",
+                       f"Evaluate {URL} and look for {second} with adopt-adapt. Context: {target}",
+                       f"Evaluate {URL} and {second} for {target}",
+                       f"Use adopt-adapt for {URL} and {second}"):
+            with self.subTest(prompt=prompt):
+                self.assertEqual(hook.should_arm(prompt), (True, [URL, second]))
+
+    def test_recipient_exemption_does_not_cover_an_omitted_donor(self):
+        prompt = f"Evaluate {URL} and https://example.org/other for https://github.com/example/recipient"
+        hook.handle("codex", "prompt", dict(self.prompt, prompt=prompt, turn_id="two"))
+        self.wikis()
+        self.finish()
+        self.assertEqual(self.stop().get("decision"), "block")
+        self.assertEqual(hook._load_state(self.sid)["required_urls"], [URL, "https://example.org/other"])
+
+    def test_public_custom_host_accepts_only_repository_specific_wiki_evidence(self):
+        slug = "git.example.org:8443/group/subgroup/donor-repo"
+        locator = f"https://{slug}.git"
+        self.record["sources"][0].update(locator=locator, resolved_locator=locator)
+        inputs = aa.load(self.run / "inputs.json")
+        inputs["sources"][0]["locator"] = locator
+        aa.save(self.run / "inputs.json", inputs)
+        self.intake["inputs_sha256"] = aa.digest(aa.canonical(inputs))
+        _attach_wiki_read(self.run, self.record, self.intake, "deepwiki")
+        read = self.record["evidence"][-1]
+        page = self.root / "codewiki-miss.txt"
+        page.write_text(f"404 Not Found on codewiki.google/{slug}", encoding="utf-8")
+        miss = aa.capture(self.run, page, "s1", self.record["sources"][0]["revision"])
+        miss.update(origin=f"https://codewiki.google/{slug}", read_scope="Checked the 404 response")
+        self.record["evidence"].append(miss)
+        self.node["attempts"].append(dict(method="codewiki", url=miss["origin"], outcome="not-found",
+                                          note="No existing CodeWiki page", evidence=[miss["id"]]))
+        for other in (slug.replace("git.", "other."), slug.replace(":8443", ""),
+                      slug.replace("/subgroup", ""), slug + "/other"):
+            read["origin"] = f"https://deepwiki.com/{other}"
+            with self.subTest(other=other), self.assertRaisesRegex(ValueError, "deepwiki check unresolved"):
+                self.finish()
+        read["origin"] = f"https://deepwiki.com/{slug}"
+        self.assertTrue(self.finish()["complete"])
+
     def test_source_cannot_substitute_for_two_provider_reads(self):
         for key in ("deepwiki", "codewiki"):
             self.cover[key] = copy.deepcopy(self.cover["entrypoint"])

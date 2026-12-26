@@ -92,7 +92,7 @@ Adopt-adapt r24.2 derives from canonical `7769cdc`, following the six-file r24.1
 
 ## Adopt-adapt r38
 
-The r38 draft comes from the local source snapshot with release manifest SHA-256 228676ba1c90e725dc12a3f0fcec974bebb720421719b5b95ccc8c91aee6da8b. The public build excludes eight private resources, keeps the neutral routing and test overlays, and publishes a separate changelog. It regenerates the package manifest from the public files. The optional completion hook ships as source. Host settings, trust grants and local research records stay outside the package.
+The r38 draft comes from the local source snapshot with release manifest SHA-256 09f9b7e8874f9f1a8a458691a7568881986a6cb248553b8573fd2bb632e10efa. The public build excludes eight private resources, keeps the neutral routing and test overlays, and publishes a separate changelog. It regenerates the package manifest from the public files. The optional completion hook ships as source. Host settings, trust grants and local research records stay outside the package.
 
 ## Public edition update: adopt-adapt r24.7 and Frankenmine 0.3.4
 
