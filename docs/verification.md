@@ -34,6 +34,6 @@ error. Passing instruction/link checks do not prove future reminder delivery.
 
 ## Local-profile checks
 
-`user_profile.check_files` reads the local profile at verification and staged-build time. It rejects configured identifiers, personal paths in plain or JSON-escaped forms, and a real profile file in the publication. Diagnostics omit matched values. Synthetic broken-copy controls cover case, path separators, Unicode escapes, malformed profiles and filename leakage. A missing local profile leaves the generic privacy checks active and is recorded as unconfigured.
+`user_profile.check_files` reads the local profile at verification and staged-build time. It rejects configured identifiers, personal paths in plain or JSON-escaped forms, and a real profile file in the publication. Diagnostics omit matched values. The owner's full name is allowed once in the root `NOTICE.md` copyright line and once in the root `README.md` "Built by" line; the same name anywhere else is rejected. Synthetic broken-copy controls cover case, path separators, Unicode escapes, malformed profiles and filename leakage. A missing local profile leaves the generic privacy checks active and is recorded as unconfigured.
 
 Deep-dive runs its retained suite with `DEEP_DIVE_CP_VALIDATOR` set explicitly to this collection's retained Carrier Pigeon validator. Missing validators and empty, failing or skipped suites fail verification. These are schema, instruction and link checks.

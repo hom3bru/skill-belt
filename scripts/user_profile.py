@@ -6,6 +6,12 @@ import re
 
 PROFILE_NAME = "skill-belt-profile.json"
 PATH_KEYS = ("research_root", "palette_home", "plans_dir", "cp_home", "projects_root")
+# The owner is credited by full name, once in each of these files. The name anywhere else is still a leak.
+_FULL_NAME = r"([^\W\d_]+(?: [^\W\d_]+){1,3})"
+CREDIT_LINES = {
+    "NOTICE.md": re.compile(r"^Copyright \(c\) \d{4} " + _FULL_NAME + r"\. All rights reserved ", re.M),
+    "README.md": re.compile(r"^Built by \*\*" + _FULL_NAME + r"\*\*, ", re.M),
+}
 
 
 def _unique_object(pairs):
@@ -51,6 +57,16 @@ def _normalized(text):
     return re.sub(r"[/\\]+", "/", text)
 
 
+def _without_credit(relative, text, name):
+    """Drop one mention of the owner's name from the file's credit line; everything else is still scanned."""
+    credit = CREDIT_LINES.get(relative)
+    found = credit.search(text) if credit and name else None
+    if not found:
+        return text
+    credited = re.sub(r"(?<!\w)" + re.escape(name) + r"(?!\w)", "<credit>", found[1], count=1, flags=re.I)
+    return text[:found.start(1)] + credited + text[found.end(1):]
+
+
 def _patterns(profile):
     patterns = []
     for key in ("user_name", "user_handle"):
@@ -80,6 +96,7 @@ def check_files(files, profile_path=None):
                     if profile_path is None else Path(profile_path).expanduser())
     profile = _load_profile(profile_path)
     patterns = _patterns(profile) if profile is not None else []
+    owner = (profile or {}).get("user_name", "").strip()
     checked = 0
     for relative, path in files.items():
         relative = _normalized(str(relative))
@@ -89,6 +106,7 @@ def check_files(files, profile_path=None):
             text = Path(path).read_text(encoding="utf-8")
         except (OSError, UnicodeError):
             raise ValueError("Publication file cannot be read as UTF-8") from None
+        text = _without_credit(relative, text, owner)
         subjects = (relative, text, _normalized(text))
         if any(pattern.search(subject) for pattern in patterns for subject in subjects):
             raise ValueError("Local profile deny-list match in publication")

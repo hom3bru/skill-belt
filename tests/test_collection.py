@@ -472,6 +472,21 @@ class BuildTests(unittest.TestCase):
                     self.build.build({"frankenmine": self.canonical}, root=self.root, check=check_only)
                 self.assert_public_copy_unchanged()
 
+    def test_root_credit_line_is_still_a_leak_in_a_skill_file(self):
+        home = self.outside / "home"
+        profile = home / ".claude/skill-belt-profile.json"
+        profile.parent.mkdir(parents=True)
+        profile.write_text(json.dumps(dict(user_name="Mira")), encoding="utf-8")
+        credits = {"NOTICE.md": b"Copyright (c) 2026 Mira Quill. All rights reserved in the original material.\n",
+                   "README.md": b"Built by **Mira Quill**, with agent-assisted research.\n"}
+        for relative, line in credits.items():
+            with self.subTest(file=relative), patch.object(Path, "home", return_value=home):
+                (self.canonical / relative).write_bytes(line)
+                with self.assertRaisesRegex(ValueError, "Local profile deny-list match"):
+                    self.run_build()
+                self.assert_public_copy_unchanged()
+                (self.canonical / relative).unlink()
+
     def test_excluded_file_is_absent_from_output(self):
         report = self.run_build()
         self.assertFalse((self.public / "private/audit-log.txt").exists())

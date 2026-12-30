@@ -6,6 +6,8 @@ Local release verification is described in [the verification guide](docs/verific
 
 Practical agent capabilities for engineering work, source research, collaboration, and source-grounded job searches and applications.
 
+Built by **Matt Kolkin**, with agent-assisted research, implementation, adversarial review, and testing.
+
 ## Jobscura
 
 [Start with Jobscura 0.5.0](skills/jobscura/SKILL.md) for a complete job-search and

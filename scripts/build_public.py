@@ -274,7 +274,8 @@ def stage_skill(name, source, entry, root, stage_root):
     staged = verify.source_files(stage)  # refuses links; matches what verify.py will scan
     if set(staged) != set(files):
         raise ValueError(name + ": staged files differ from the selected files")
-    verify.check_publication(staged, stage)
+    # Published paths, so a skill's own NOTICE.md or README.md is never taken for the root file.
+    verify.check_publication({"skills/" + name + "/" + relative: path for relative, path in staged.items()}, stage)
     verify.check_vocabulary(stage, name, root)
     report = dict(source_tree_sha256=source_digest, edition_tree_sha256=tree_digest(files), files=len(files),
                   excluded=len(excluded), overlays=sorted(entry.get("overlays", {})),

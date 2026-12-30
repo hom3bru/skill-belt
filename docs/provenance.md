@@ -61,10 +61,11 @@ Rebuild the edition from its sanitized canonical source with
 manifest and run verification. The private audit archive is not a public build
 input and must never be copied wholesale into the repository.
 
-## Current-tree owner anonymization
+## Owner attribution
 
-The owner requested the anonymous label `user` in current attribution and owner
-profile references. Copyright, proprietary status, reuse limits and third-party
+The root `NOTICE.md` and `README.md` credit the owner by name. Skill files and
+owner profile references use a neutral label, so no name becomes another user's
+default. Copyright, proprietary status, reuse limits and third-party
 attribution are preserved. Existing public Git history is not rewritten. The
 adopt-adapt edition is regenerated from an isolated r18 release copy with only
 the owner label changed in its skill metadata and SELF profile; its public
