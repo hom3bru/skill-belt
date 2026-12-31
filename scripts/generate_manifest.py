@@ -53,7 +53,7 @@ def main():
     for name in NAMES:
         root = ROOT / "skills" / name
         skills.append(dict(name=name, version=skill_version(root), path="skills/" + name, files=files(root)))
-    (ROOT / "skills-manifest.json").write_text(json.dumps(dict(format="skill-belt-snapshots-1", skills=skills), indent=2) + "\n",
+    (ROOT / "skills-manifest.json").write_text(json.dumps(dict(format="westack-skills-snapshots-1", skills=skills), indent=2) + "\n",
                                                encoding="utf-8", newline="\n")
     print("Published-byte manifests refreshed for " + str(len(skills)) + " skill snapshots.")
 

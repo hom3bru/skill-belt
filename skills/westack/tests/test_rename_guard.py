@@ -33,15 +33,11 @@ RULES = {1: "records of what ran, shipped or was decided under the old name",
 # Whole files kept as written: (path glob relative to the package root, rule, why).
 KEEP = [
     ("CHANGELOG.md", 2, "older entries stay as written (pinned below); the rename entry names the old name"),
-    ("provenance/" + OLD + "-0.2.0-package-manifest.json", 3, "the 0.2.0 release manifest, kept under its old version's name"),
-    ("provenance/build-inputs.json", 3, "hashed input names inside the research archive"),
     ("provenance/decisions.json", 1, "the twenty donor decisions keep their original wording"),
     ("provenance/source-qualification.json", 1, "source-qualification record; its format string is also a wire identifier"),
-    ("provenance/ARTIFACT_REVIEW.md", 1, "dated review of the 2026-10-26 artifacts"),
     ("provenance/continuation.md", 1, "dated continuation findings"),
     ("provenance/lineage.json", 1, "the rename record; it also names the other project (rule 5)"),
     ("tests/acceptance-results.json", 1, "acceptance results name the tests as they ran"),
-    ("tests/results/*", 1, "test receipts and run logs"),
 ]
 
 # Wire identifiers kept inside live files (rule 4): file -> identifiers. Changing one changes every stored

@@ -15,7 +15,7 @@ import time
 
 sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parents[1]
-PROFILE_SPEC = importlib.util.spec_from_file_location("belt_user_profile", ROOT / "scripts/user_profile.py")
+PROFILE_SPEC = importlib.util.spec_from_file_location("collection_user_profile", ROOT / "scripts/user_profile.py")
 user_profile = importlib.util.module_from_spec(PROFILE_SPEC)
 PROFILE_SPEC.loader.exec_module(user_profile)
 SKILLS = ("adopt-adapt", "frankenmine", "westack", "carrier-pigeon", "jobscura", "rule-or-reason", "deep-dive")
@@ -138,10 +138,6 @@ STALE_NAME_ALLOWED = (
     # skills/westack: the keep list of the 0.3.1 source (its own tests/test_rename_guard.py), whole files first.
     dict(path=_WESTACK + "CHANGELOG.md", rule="2",
          why="Entries for versions released under the old name stay as written; the rename entry names it"),
-    dict(path=_WESTACK + "provenance/" + _OLD + "-0.2.0-package-manifest.json", rule="3",
-         why="The 0.2.0 release manifest, kept under its old version's name"),
-    dict(path=_WESTACK + "provenance/build-inputs.json", rule="3",
-         why="Hashed input names inside the research archive"),
     dict(path=_WESTACK + "provenance/decisions.json", rule="1",
          why="The twenty donor decisions keep their original wording"),
     dict(path=_WESTACK + "provenance/source-qualification.json", rule="1",
@@ -152,10 +148,12 @@ STALE_NAME_ALLOWED = (
          why="The rename record; it also names the other project that owns the old name (rule 5)"),
     dict(path=_WESTACK + "tests/acceptance-results.json", rule="1",
          why="Acceptance results name the tests as they ran"),
-    dict(path=_WESTACK + "provenance/ARTIFACT_REVIEW.md", rule="1",
-         why="Dated review of the 2026-10-26 artifacts; ships because the skill's own rename guard lists it"),
-    dict(path=_WESTACK + "tests/results/tests-final.json", rule="1",
-         why="The final test receipt; ships because the skill's own rename guard lists tests/results"),
+    dict(path="public-overlays/westack/CHANGELOG.md", rule="2",
+         why="The overlay copy of the same changelog"),
+    dict(path="public-overlays/westack/provenance/lineage.json", rule="1",
+         why="The overlay copy of the same rename record"),
+    dict(path="public-overlays/westack/tests/acceptance-results.json", rule="1",
+         why="The overlay copy of the same acceptance results"),
     # Wire identifiers inside live files (rule 4): changing one changes every stored patch ID or manifest.
     dict(path=_WESTACK + "scripts/validate.py", rule="4", max=2, pattern=_wire("fingerprint-v1", "manifest-v1"),
          why="Fingerprint and manifest format identifiers that feed stored hashes"),
@@ -165,10 +163,6 @@ STALE_NAME_ALLOWED = (
          why="Names the fingerprint wire identifier"),
     dict(path=_WESTACK + "tests/test_hardening.py", rule="4", max=1, pattern=_wire("fingerprint-v1"),
          why="Asserts the fingerprint wire identifier"),
-    # The collection's published-byte listing (written by generate_manifest.py) names the rule-3 file above.
-    dict(path="skills-manifest.json", rule="3", max=1,
-         pattern=re.escape("provenance/" + _OLD + "-0.2.0-package-manifest.json"),
-         why="Lists the 0.2.0 release manifest by its old file name"),
 )
 
 
@@ -304,7 +298,7 @@ def main():
     args = parser.parse_args()
     if not __debug__:
         parser.error("Verification requires assertions; remove -O/PYTHONOPTIMIZE")
-    output = args.output.resolve() if args.output else Path(tempfile.mkdtemp(prefix="skill-belt-verification-"))
+    output = args.output.resolve() if args.output else Path(tempfile.mkdtemp(prefix="westack-skills-verification-"))
     if args.output:
         output.mkdir(parents=True, exist_ok=False)
     records = []

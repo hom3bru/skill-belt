@@ -210,7 +210,7 @@ without copying the whole tracker or storing local source paths.
 `validate` detects missing/extra/changed files, unsafe paths, wrong slot assignments,
 stale/expired reviews and manifest/source identity conflicts. It rechecks the local
 packet, **not** the live employer form or the current remote tracker. Reacquire and
-review those separately when needed. Success means `prepared_not_submitted`, never
+review those separately when needed. Success means `valid_prepared_packet_not_submitted`, never
 uploaded, submitted, approved by the user, or received by the employer.
 
 ## Privacy and limits

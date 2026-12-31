@@ -267,7 +267,7 @@ START donor
 ---
 
 ## M. Distillation pointer
-Skill-facing procedure: `r4/adopt-adapt/references/legal.md` (to be written from §§ G–K + flags GREEN/YELLOW/RED/UNKNOWN).
+Skill-facing procedure: `references/legal.md`.
 
 ## UNKNOWNs carried into the skill (moved from legal.md in r16)
 Live eCFR 201.40; full 2009/24 text; gnu.org GPL/AGPL bodies (403 here); hiQ consent $ terms not re-parsed; UK AI report / EDPB 03/2026 / GPAI CoP chapter PDFs not fully parsed; Ryujinx/Dolphin no merits opinions; NYT fair use unruled; AnyPS5 Sony silence ≠ clearance.

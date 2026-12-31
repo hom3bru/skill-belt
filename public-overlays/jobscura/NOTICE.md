@@ -2,9 +2,9 @@
 
 Copyright (c) 2026 the original author. All rights reserved in the original material.
 Attribution and existing ownership terms are retained by reference to
-Skill Belt's collection-root ownership notice (`NOTICE.md`).
+the collection-root ownership notice (`NOTICE.md`).
 
-Published as part of Skill Belt for portfolio and source review. No open-source
+Published as part of Westack Skills for portfolio and source review. No open-source
 license is granted. Existing ownership and third-party rights are preserved.
 No third-party runtime is bundled. The original Application Assistant workflow
 source is the lineage of this Jobscura edition; private development archives,

@@ -99,7 +99,7 @@ Cancellation does not imply rollback.
 
 ## Implemented capability matrix
 
-| Capability | 0.3.1 |
+| Capability | Status |
 | --- | --- |
 | Manual source-led discovery and new-product synthesis | Skill workflow; not agent-qualified |
 | JSON contract/reference/rights/ownership checking | Implemented standard-library helper, including rights by route, retained dependencies and receipt-to-artifact hashes |
@@ -110,6 +110,7 @@ Cancellation does not imply rollback.
 | JS/TS import graph | `inspect-js`: heuristic lexer-lite scan of imports, re-exports, `require` and `import()`, with relative and tsconfig `paths` resolution and reasons for every unresolved specifier; no types, call sites or symbol identity; citable as `static-graph` |
 | Seam cut vectors | `seam-report`: closure, dependents, boundary names, SCC, Ca/Ce, effects, reachability and test reach per unit, a Pareto view and no combined score; citable as `static-graph` |
 | Stitched-file provenance | `provenance-lint`: SPDX and donor-pin headers checked against a pin manifest with hashes; not a licence ruling |
+| Discovery, staged edits and impact comparison | `discover`, `discover-batch`, `show-discovery`, `stage-edit`, `stage-symbol`, `extract-unit`, `impact-plan`, `impact` and `audit-reads`; see [fit](fit.md), [batch discovery](batch.md) and [composition](composition.md) |
 | Complete Python closure or semantic slicing | Unavailable; inspect unresolved behavior manually |
 | TS/JS types and symbol resolution | Manual, or an optional tool after install approval ([seam playbook](seam-playbook.md#optional-tools)) |
 | Joern/CodeQL/tree-sitter/co-change adapters | Future candidates; not installed |

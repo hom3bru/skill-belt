@@ -49,7 +49,7 @@ Fixes from an independent Codex audit:
 - R4. Board feeds reject malformed vendor containers and API-error envelopes before comparison.
 - R5. Previous board snapshots must match the schema version, vendor, board and employer.
 - R6. Calendar events preserve existing ID-bearing UIDs, use URLs for ID-less rows and report skipped
-  rows without stable identity. ID-less events get new UIDs in this unreleased version. Duplicate
+  rows without stable identity. ID-less events get new UIDs in this version. Duplicate
   event identities block export.
 - R7. Leadership claims remain in the grounding ledger when related evidence leaves authority unclear.
 - R8. Tracker checks flag backwards application milestones and require review for terminal-state changes.
@@ -153,7 +153,7 @@ reimplemented independently with the standard library; no donor code was copied 
 
 ## 0.4.0 — Jobscura
 
-- Rename the public product to Jobscura and add a discoverable Skill Belt router.
+- Rename the public product to Jobscura and add a discoverable router for this collection.
 - Retain the package identifier and six existing skill names for update continuity.
 - Preserve 0.3.0 tracking, intake, history, writing, packet and interview rules.
 - Move user-specific routing and timezone choices into explicit private context.

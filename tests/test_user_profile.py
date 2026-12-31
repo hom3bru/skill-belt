@@ -10,7 +10,7 @@ from unittest.mock import patch
 
 
 SPEC = importlib.util.spec_from_file_location(
-    "belt_user_profile", Path(__file__).resolve().parents[1] / "scripts/user_profile.py")
+    "collection_user_profile", Path(__file__).resolve().parents[1] / "scripts/user_profile.py")
 user_profile = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(user_profile)
 
@@ -113,8 +113,8 @@ class UserProfileTests(unittest.TestCase):
 
     def test_notes_and_placeholders_permitted(self):
         self.copy.write_text("allowed-note-marker <user_name> <user_handle> "
-                             "skill-belt-profile.example.json", encoding="utf-8")
-        self.assertTrue(self.scan("skill-belt-profile.example.json")["configured"])
+                             "westack-skills-profile.example.json", encoding="utf-8")
+        self.assertTrue(self.scan("westack-skills-profile.example.json")["configured"])
 
     def test_absent_profile_returns_status(self):
         self.profile.unlink()
@@ -127,11 +127,23 @@ class UserProfileTests(unittest.TestCase):
         with patch.object(user_profile.Path, "home", return_value=self.root):
             self.assertTrue(user_profile.check_files({"doc.md": self.copy})["configured"])
 
+    def test_old_profile_name_is_read_only_when_the_current_one_is_absent(self):
+        folder = self.root / ".claude"
+        folder.mkdir()
+        self.profile.replace(folder / user_profile.OLD_PROFILE_NAME)
+        self.copy.write_text("Author Mira.\n", encoding="utf-8")
+        with patch.object(user_profile.Path, "home", return_value=self.root):
+            with self.assertRaisesRegex(ValueError, "deny-list match"):
+                user_profile.check_files({"doc.md": self.copy})
+            (folder / user_profile.PROFILE_NAME).write_text('{"user_name":"Someone"}', encoding="utf-8")
+            self.assertEqual(user_profile.check_files({"doc.md": self.copy})["patterns_checked"], 3)
+
     def test_private_filename_always_rejected(self):
         self.profile.unlink()
-        for relative in ("skill-belt-profile.json", "nested/SKILL-BELT-PROFILE.JSON",
-                         r"nested\skill-belt-profile.json"):
-            self.assert_rejected("{}", relative)
+        for name in (user_profile.PROFILE_NAME, user_profile.OLD_PROFILE_NAME):
+            for relative in (name, "nested/" + name.upper(), "nested\\" + name):
+                with self.subTest(relative=relative):
+                    self.assert_rejected("{}", relative)
 
     def test_malformed_existing_profiles_fail_redacted(self):
         for text in ("{secret-broken", "[]", "null", '{"user_name":42}',

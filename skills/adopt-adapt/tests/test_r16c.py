@@ -13,7 +13,7 @@ from test_aa import fixture
 from test_r16b import PERSONAL_PATTERNS, personal_patterns
 
 ROOT = Path(__file__).resolve().parents[1]
-# Copied (not imported) from skill-belt scripts/verify.py BLOCKED, read 2026-10-28: Windows user paths (also
+# Copied (not imported) from the collection's scripts/verify.py BLOCKED, read 2026-10-28: Windows user paths (also
 # JSON-escaped), private library and session IDs, the private repository, and token/key shapes.
 BLOCKED = [re.compile(pattern) for pattern in (
     r"[A-Za-z]:[/\\]{1,2}Users[/\\]", r"libfile_[0-9a-f]{20,}",

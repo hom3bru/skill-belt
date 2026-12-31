@@ -4,7 +4,9 @@ from pathlib import Path
 import re
 
 
-PROFILE_NAME = "skill-belt-profile.json"
+PROFILE_NAME = "westack-skills-profile.json"
+# The name used before the collection was renamed on December 30, 2026. It is read when the current name is absent.
+OLD_PROFILE_NAME = "skill-belt-profile.json"
 PATH_KEYS = ("research_root", "palette_home", "plans_dir", "cp_home", "projects_root")
 # The owner is credited by full name, once in each of these files. The name anywhere else is still a leak.
 _FULL_NAME = r"([^\W\d_]+(?: [^\W\d_]+){1,3})"
@@ -92,15 +94,19 @@ def check_files(files, profile_path=None):
     fields are ignored, and notes are never used as deny-list entries. All files
     must be UTF-8, matching the publication verifier's text-tree contract.
     """
-    profile_path = (Path.home() / ".claude" / PROFILE_NAME
-                    if profile_path is None else Path(profile_path).expanduser())
-    profile = _load_profile(profile_path)
+    if profile_path is None:
+        folder = Path.home() / ".claude"
+        profile = _load_profile(folder / PROFILE_NAME)
+        if profile is None:
+            profile = _load_profile(folder / OLD_PROFILE_NAME)
+    else:
+        profile = _load_profile(Path(profile_path).expanduser())
     patterns = _patterns(profile) if profile is not None else []
     owner = (profile or {}).get("user_name", "").strip()
     checked = 0
     for relative, path in files.items():
         relative = _normalized(str(relative))
-        if relative.rsplit("/", 1)[-1].casefold() == PROFILE_NAME:
+        if relative.rsplit("/", 1)[-1].casefold() in (PROFILE_NAME, OLD_PROFILE_NAME):
             raise ValueError("Private profile filename in publication")
         try:
             text = Path(path).read_text(encoding="utf-8")

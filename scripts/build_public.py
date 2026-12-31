@@ -31,7 +31,7 @@ ROOT = Path(__file__).resolve().parents[1]
 CONFIG_NAME = "public-build.json"
 OVERLAY_DIR = "public-overlays"
 STAGING_NAME = ".public-build"
-FORMAT = "skill-belt-public-build-1"
+FORMAT = "westack-skills-public-build-1"
 # Generated content is never published; verify.py does not scan these directories either.
 GENERATED_DIRS = {".git", ".validation", "__pycache__"}
 GENERATED_SUFFIXES = (".pyc", ".pyo")
@@ -39,7 +39,7 @@ SHA256 = re.compile(r"[0-9a-f]{64}")
 
 
 def _load(name):
-    spec = importlib.util.spec_from_file_location("belt_" + name + "_for_build", Path(__file__).resolve().with_name(name + ".py"))
+    spec = importlib.util.spec_from_file_location("collection_" + name + "_for_build", Path(__file__).resolve().with_name(name + ".py"))
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module

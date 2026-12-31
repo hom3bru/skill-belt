@@ -14,7 +14,7 @@ Use the shared [user profile](../../references/user-profile.md) for personal val
 
 ## Steps
 
-1. **Load the first pass.** Open the existing `REPORT.md` and `log.md` in `<research_root>/<date>-<topic>/` (find it with Palette if needed). No report means run deep-dive first. A report with no coverage map means rebuild the map from its log and sources before searching, and say you had to.
+1. **Load the first pass.** Open the existing `REPORT.md` and `log.md` in `<research_root>/<date>-<topic>/` (if it is not there and Palette is installed, search Palette). No report means run deep-dive first. A report with no coverage map means rebuild the map from its log and sources before searching, and say you had to.
 2. **Choose targets from the map.** List, with a reason for each:
    - categories marked **not searched** or **partly searched** that could change the decision;
    - **branches seen but not followed**;
@@ -30,7 +30,7 @@ Use the shared [user profile](../../references/user-profile.md) for personal val
 4. **Combinations, where the question is a design.** Component and method combinations, deterministic and hybrid alternatives, integration seams and prerequisites, each with a concrete evaluation design. A proposed fusion is a hypothesis until tested; hand real fusion design to frankenmine and borrowing for one project to adopt-adapt.
 5. **Append, correct, update.** Add `## Deeper dive <YYYY-MM-DD>` to the same `REPORT.md` with each lineage chain (source, relationship, finding, why it matters). Correct earlier claims in place, marked `(corrected <date>)`, never silently. Update Top picks, Recommendation, the coverage map and Gaps. Log every query.
 6. **Saturation.** Say which lanes are now explored, what remains, and whether more depth could still change the decision. If it could not, say so and stop; do not pad.
-7. **Save and read back** as in deep-dive, and save any new sources relied on to Palette with why.
+7. **Save and read back** as in deep-dive and, if Palette is installed, save any new sources relied on to it with why.
 8. **Check work** on the deeper-dive section and everything it changed, using the [check-work](../check-work/SKILL.md) sub-skill. The skip rule is the same as in deep-dive.
 
 ## Traps

@@ -17,8 +17,8 @@ packaged procedure must never reinstate a changed or deleted permission rule.
 | Long-open warning | `long_open_days` | open more than 60 days |
 | Delivery channel and shape | `delivery_note` | the user's existing channel |
 
-`scripts/deadlines.py` applies these conventions deterministically to a read-only
-tracker export ([helpers](../../../references/helpers.md)).
+`scripts/deadlines.py` applies these conventions, except `shortlist_size` and
+`delivery_note`, deterministically to a read-only tracker export ([helpers](../../../references/helpers.md)).
 
 ## One tracker, distinct states
 

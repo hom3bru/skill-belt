@@ -7,7 +7,7 @@ is supplied, imported or inferred during installation. Version 1 files keep
 working unchanged; set `"schema_version": 2` to add the optional
 `preferences.monitoring` and `preferences.search` sections described below.
 
-1. Copy the fictional example into a private directory **outside** Skill Belt and
+1. Copy the fictional example into a private directory **outside** this repository and
    the installed toolkit, such as your operating system's local application-data
    directory under `Jobscura/user-context.json`. Edit that external copy.
 2. Keep career facts, current direction, writing guidance and corrections distinct.
@@ -51,7 +51,7 @@ Timezone is a required IANA identifier supplied by the user. The CLI reports
 `timezone_status` (`available`, `unavailable_in_host` or `zoneinfo_unavailable`);
 on Windows, install the `tzdata` package if zones are unavailable. No timezone is inferred from
 the machine or the fictional example. The validator checks structure, not whether
-career claims are true, sources are current, or the host supports that timezone.
+career claims are true or sources are current. An unavailable timezone is reported, not rejected.
 
 `preferences.routing.main_max_gap` configures the inclusive main/Stretch boundary
 on the existing 0–5 qualification-gap scale. Unrated roles remain pending. An

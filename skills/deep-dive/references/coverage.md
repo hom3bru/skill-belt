@@ -13,7 +13,7 @@ An empty result is not evidence that nothing exists, and an error is not an empt
 
 | Category | What to look at | How to check it |
 | --- | --- | --- |
-| the user's own past research | Palette, `<research_root>/`, earlier reports on the topic | Extend; say what was reused |
+| the user's own past research | Palette (if installed), `<research_root>/`, earlier reports on the topic | Extend; say what was reused |
 | Open-source repositories | GitHub, GitLab, Codeberg; forks, dependents, issues, releases | Repository checks; licence from the LICENSE file |
 | Closed and paid products | Docs, API references, changelogs, pricing, limits, data policies | Docs and changelogs over landing pages; date every pricing read |
 | Papers and scholarship | arXiv, proceedings, Semantic Scholar, OpenAlex, Crossref, subject indexes; citing and cited work | IDs verified in two indexes; full text for the key ones |

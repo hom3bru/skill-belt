@@ -73,8 +73,10 @@ canonical files; packaging does not authorize changes to them.
   XLSX is read-only through already-installed `openpyxl`; otherwise use an
   authorized CSV/JSON export. Never install dependencies silently.
 - If the package is materialized, use this skill's `scripts/application_packet.py`.
-  If not, retrieve that exact bundled source through the available skill/plugin
-  reader and save it unchanged in the authorized executor. Do not invent a tool
+  If not, retrieve that exact bundled source, plus the `scripts/posting_intel.py` and
+  `scripts/jobscura_common.py` it imports from the Jobscura root, through the available
+  skill/plugin reader and save them unchanged, in the same relative folders, in the
+  authorized executor. Do not invent a tool
   or preinstalled path. Without an executor, provide the supported manual workflow
   and disclose that executable checks did not run.
 - No network, credentials, model API, paid service, upload, browser interaction,

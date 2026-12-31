@@ -44,4 +44,4 @@ A narrative dossier (the [lite template](../examples/lite-dossier.md) works for 
 
 westack is a worked example of continued synthesis ([example](../examples/westack-planning.md)).
 
-Distinguish a useful bounded result, design readiness, implementation state and demonstrated benefit. Put only material design blockers in `unresolved`; optional future donors/features belong in the narrative. Self-review remains independence=false and cannot promote design readiness. Unrun tests stay not-run. Report which product behavior improved and which evidence supports it, with the limits that remain.
+Distinguish a useful bounded result, design readiness, implementation state and demonstrated benefit. Put only material design blockers in `unresolved`; optional future donors/features belong in the narrative. Self-review remains `independence: self` and cannot promote design readiness. Unrun tests stay not-run. Report which product behavior improved and which evidence supports it, with the limits that remain.

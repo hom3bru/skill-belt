@@ -20,4 +20,4 @@ user-context.local.json
 packets/
 
 # Local identity profiles never ship.
-skill-belt-profile.json
+*-profile.json

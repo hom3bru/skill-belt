@@ -56,4 +56,4 @@ Prefer the recipient's existing language and libraries. A deterministic algorith
 
 The bundled comparison helper requires Python 3.10+ and only the standard library. It reads language-neutral JSON prediction records; it cannot parse or execute arbitrary source files. Without Python, compute the same declared descriptive quantities through available tools and state that the bundled helper was not run.
 
-There are no bundled language-specific parsers, compiler integrations, OCR engines, translators, sandbox providers, or automatic arbitrary-language runners in version 0.1.1.
+There are no bundled language-specific parsers, compiler integrations, OCR engines, translators, sandbox providers, or automatic arbitrary-language runners in version 0.2.0.
