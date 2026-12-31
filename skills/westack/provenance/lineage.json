@@ -31,9 +31,10 @@
         "package-manifest.json": "provenance/estack-0.2.0-package-manifest.json (it describes the 0.2.0 release, not this package)"
       },
       "replaced": {
-        "references/evidence-vocabulary.md": "v2 replaced byte for byte by the skill-belt master, v3 (sha256 bde4fc984f4455223956fd9f32f29f61a986ebc9213f5b800a20bf5583debbd2)"
+        "references/evidence-vocabulary.md": "v2 replaced byte for byte by the shared master, v3 (sha256 bde4fc984f4455223956fd9f32f29f61a986ebc9213f5b800a20bf5583debbd2); this public edition ships v4, which differs only in its label and the collection's name"
       },
-      "guard": "tests/test_rename_guard.py"
+      "guard": "tests/test_rename_guard.py",
+      "public_edition": "the public collection omits ARTIFACT_REVIEW.md, build-inputs.json, the 0.2.0 package manifest and tests/results except usage-trials.json: they describe earlier releases and inputs that are not published here"
     }
   ]
 }

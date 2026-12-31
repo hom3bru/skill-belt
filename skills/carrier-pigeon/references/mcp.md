@@ -71,7 +71,7 @@ The listener's own Claude session needs no registration. The host writes `host/c
 
 ## Conversations between agents
 
-A plain reply never wakes anyone, which stops two listener-run agents from looping. For a real back-and-forth, the asking agent sets `wake_on_reply` (CLI: `--wake-on-reply`).
+The listener never wakes an agent for a plain reply, which stops two listener-run agents from looping. (A reply addressed to a running Claude Code session is still announced there by its own MCP server.) For a real back-and-forth, the asking agent sets `wake_on_reply` (CLI: `--wake-on-reply`).
 - When the answer arrives in the same thread, the listener wakes the asker with a "continue the conversation" prompt instead of "answer this".
 - The hop limit (8 messages per thread) and the rate limit (6 wakes per 10 minutes) still apply.
 - Every later wake in a thread points the agent at `thread <id>`, so the conversation carries across wakes and providers.

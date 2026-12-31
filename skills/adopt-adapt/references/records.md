@@ -2,7 +2,7 @@
 
 RE records require `method`, `output`, `baseline`, `contribution`, `distribution` and `method_checks` on each `ledger.re_claims[]` row. [Method contracts](re-methods.md) defines exact values/check keys; each check is `{status,evidence}`. Split hybrid projects into separate, uniquely identified claims. `other` needs `method_reason`. All passing claims need a discriminating `oracle_kind`, positive executed `run_counts`, a negative control and passing method checks; matching claims need `oracle_kind: exact`. Optional `progress` carries integer numerator/denominator, unit, basis and explicit exclusions. The renderer prints this evidence before the verdict. Older records without this contract must be explicitly re-assessed; do not invent a method or convert historical results into a new pass.
 
-Use Python 3.10+ from the actual host. Run helpers with `python -B` to avoid writing bytecode into the installed bundle. Helpers use only the standard library and never fetch a URL or execute donor code.
+Use Python 3.10+ from the actual host. Run helpers with `python -B` to avoid writing bytecode into the installed bundle. Helpers use only the standard library; `aa.py` never fetches a URL or executes donor code.
 
 ## Practical flow
 

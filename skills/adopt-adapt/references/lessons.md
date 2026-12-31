@@ -2,7 +2,7 @@
 
 Store facts/lessons separately from the write-only verdict history. A lesson records ID, source identity/version, inspected support, transformation/parent IDs, mechanism, applicable conditions, counterexamples/failures, local tests, status promising/locally-validated/stale/retired, freshness trigger and next discriminating experiment. No previous score or verdict is a premise in fresh evaluation.
 
-Use `aa.py invalidate <lessons.json> <id>` to mark the changed node and every transitive descendant stale. This identifies re-verification work, not automatic falsity. Reuse only after rechecking source/recipient identity and scope. Merge duplicate lessons with all provenance parents retained; do not keep only the first item of an oversized batch. A derived summary does not sanitize an embedded instruction.
+Use `aa.py invalidate <lessons.json> <id> --output <new-file>` to mark the changed node and every transitive descendant stale. This identifies re-verification work, not automatic falsity. Reuse only after rechecking source/recipient identity and scope. Merge duplicate lessons with all provenance parents retained; do not keep only the first item of an oversized batch. A derived summary does not sanitize an embedded instruction.
 
 ## Discovery clues and problem-based retrieval
 

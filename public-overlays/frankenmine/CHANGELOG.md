@@ -183,7 +183,7 @@ Independent review corrections include clip and parent snapshots in oracle-file/
 
 ## 0.2.1 — 2026-11-06
 
-Local Skill Belt release incorporating the speed round, review-packet fix and Palette log. The release follows 0.2.0 through 330fc35, 4a4ecad and 1b2db1c, preserving their requested changes.
+Local collection release incorporating the speed round, review-packet fix and Palette log. The release follows 0.2.0 through 330fc35, 4a4ecad and 1b2db1c, preserving their requested changes.
 
 Published instructions now link to `references/user-profile.md` for local personal values and portable path placeholders. Live instructions contain no personal name or personal absolute path. Historical receipts retain their original bytes. The published design spec substitutes `<user_handle>` in two own-source locators and explains the change. Original verification metadata remains in SOURCE_PROVENANCE.json alongside the new published digest, and package.py pins the inspected published bytes. The profile link and two wording reductions keep the existing reading-budget gate intact. Live-agent qualification remains not-run for these changes.
 

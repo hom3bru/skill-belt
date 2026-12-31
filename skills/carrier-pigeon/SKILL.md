@@ -36,7 +36,7 @@ Only the operator may start, resume or cancel a build from the user's authorizat
   - If it comes back `pending`, use `wait_reply` (CLI: `wait <id> --as me`) with that same id. An explicit key can recover the original sender session. Without a key, retain the existing session ownership rules.
   - Keep each wait below the client's tool timeout (45 seconds by default). If progress stalls, inspect `receipts` and `agents` before waiting again. With a pull-only or unavailable recipient, report the pending id and continue independent work; do not promise a wake or loop indefinitely.
   - Use `send` only when you don't need an answer.
-- **Check `agents` first** if timing matters. `auto-wake` describes the listener's background agent, not an open interactive chat. Mail addressed to another session is notify/pull; a live MCP connection alone cannot wake that chat. Delivery latency varies with the queue, rate limits and model.
+- **Check `agents` first** if timing matters. `auto-wake` describes the listener's background agent, not an open interactive chat. Mail addressed to another session is notify/pull, except for a running Claude Code session with this MCP server, which that server notifies, and the Codex app threads and hand-off windows the listener opened ([listener](references/listener.md)). For any other client, a live MCP connection alone cannot wake that chat. Delivery latency varies with the queue, rate limits and model.
 - **For a back-and-forth between agents the listener runs**, set `wake_on_reply` (`--wake-on-reply`). The answer then wakes you in the same thread, and follow-ups go back with the thread id. The hop and rate limits still apply.
 - **Keep one task in one thread.** Use the returned mailbox `thread` for follow-ups; it differs from a native Codex thread id. Codex mappings persist across listener restart and idle eviction. Missing or ambiguous native history requires recovery rather than blind resubmission; see [Codex recovery](references/codex.md).
 - **An agent id is a kind; a session is one running instance.**
@@ -114,7 +114,7 @@ prefix [project]      stats [--since ISO]
 Input rules:
 - A subject is one line of at most 300 characters.
 - Message ids are 26-character ULIDs. Thread and receipt names are letters, digits, `.`, `_` and `-`. Anything else is refused before a path is built.
-- Every flag except the yes/no ones (`--json --all --decline --keep-open --requires-user-approval --render --no-canaries --wake-on-reply --keep --all-sessions --no-apply --allow-dependencies`) takes a value, even one starting with `--`. You can also write `--flag=value`; a yes/no flag accepts `=true` or `=false`.
+- Every flag except the yes/no ones (`--json --all --decline --keep-open --requires-user-approval --render --no-canaries --wake-on-reply --keep --all-sessions --sign --unsealed --no-apply --allow-dependencies --help`) takes a value, even one starting with `--`. You can also write `--flag=value`; a yes/no flag accepts `=true` or `=false`.
 - `run` prints a manual launch for review. It is not identical to the listener: the Codex command inherits the user's configuration, and the Claude command uses the older shell-based mailbox route. See [Codex launch limits](references/codex.md).
 - Usage errors exit 2 and other failures exit 1, each with a one-line message.
 
@@ -193,11 +193,11 @@ Writes are tmp-then-rename. A claim is a rename, so only one session wins.
 - **Codex sandbox:** writes need `--sandbox workspace-write` with the mailbox writable (`--add-dir ~/.carrier-pigeon`, or `-C ~/.carrier-pigeon` as `run` prints it), or the user's approval.
 - **Grok Bot** (separate Linux box): pull-based. Each command on the laptop needs the user's approval via machine-targeted Shell. Batch: one `inbox grok --json`, then claim and reply in one call.
 - **Launching another runtime or listener:** requires the user's authorization; an existing authorization need not be requested again. `run <id>` only prints a command. This does not govern the current host's native subagents.
-- Without the listener, agents see messages only when they check.
+- Without the listener, agents see messages only when they check. The exception is mail (other than `fyi`) addressed to a running Claude Code session, which that session's own MCP server announces.
 
 ## Listener (optional, near-realtime)
 
-`host/carrier-pigeon-host.mjs` watches every inbox (fs.watch plus a 15 s rescan) and wakes the recipient right away. It drives one lean background Claude Code session and a lean local Codex app-server, and shows a desktop toast for the user.
+`host/carrier-pigeon-host.mjs` watches every inbox (fs.watch plus a 15 s rescan) and wakes the recipient right away. It drives lean background Claude Code sessions (by default one per mailbox thread, resumed on each wake) and a lean local Codex app-server, and shows a desktop toast for the user.
 - It never changes the mailbox rules above. A woken agent is still handling a request, not an order.
 - Start and stop it with `host/start-host.ps1` and `host/stop-host.ps1`. Only the user sets it to start at logon.
 - Adapters, loop and rate limits, receipts, session recycling and config keys: [references/listener.md](references/listener.md).

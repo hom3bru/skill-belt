@@ -1,6 +1,6 @@
 # Jobscura 0.5.0
 
-Jobscura is a job-search toolkit in Skill Belt. It covers
+Jobscura is a job-search toolkit in the Westack Skills collection. It covers
 the whole cycle: finding roles, fit assessment, one canonical tracker with deadline countdowns,
 application history, evidence-checked writing, reviewed upload packets, networking drafts,
 interview practice, and offer comparison and negotiation. Wherever the work is mechanical,
@@ -66,7 +66,7 @@ model usage, and it is not part of the offline verification.
 The product display name is Jobscura. The package identifier remains
 `application-assistant-workflows`, and all six original skill names are kept so that an installed
 plugin can be updated in place. Three workflows were added in 0.5.0. The root Jobscura entrypoint
-is the Skill Belt discovery route, and the plugin metadata exposes the workflows in `skills/`. The
+is the collection's discovery route, and the plugin metadata exposes the workflows in `skills/`. The
 deterministic ZIP contains only the hash-pinned public inventory. Extra or changed files stop the
 packaging, and local eval results are never packaged. No private audit archive or personal records
 ship.

@@ -1,5 +1,5 @@
 {
-  "format": "skill-belt-public-build-1",
+  "format": "westack-skills-public-build-1",
   "skills": {
     "adopt-adapt": {
       "notes": "r38 scoped draft. Public edition derived from the source manifest pinned in docs/provenance.md. The same private exclusions and neutral routing cases apply. Formal agent qualification remains incomplete.",
@@ -16,11 +16,79 @@
       "overlays": {
         "CHANGES.md": {
           "base_sha256": "39ade5118d5c4d0a5579f1758320ed09864e20b757d25de6ddd25c2f56caa7fa",
-          "reason": "Release notes for r38 retain the prior public history and omit private research, identifiers and local records."
+          "reason": "Release notes for r38 retain the prior public history and omit private research, identifiers and local records. Names r38 as the source release, points at the full overlay list, marks the r24.1 and Palette work as released, and says which later entries are missing."
         },
         "evals/trigger-evals.json": {
           "base_sha256": "752d857dbd0e19235a3e2135b271071f77b21b7eba2a9ebab35708fc2051cfa6",
           "reason": "Routing cases that name private projects, machine paths and a real directory are rewritten against the public profiles (generic, coding-workflow, frankenmine, westack, self); each case keeps its intent and expected routing logic. The skill's own PUBLIC_OVERLAYS declares this file as one the public build must replace."
+        },
+        "references/completion.md": {
+          "base_sha256": "3ee2325db4a2fb3cb790fbd6373ecdb9d72e09a59225e228563f587250211717",
+          "reason": "Says the Stop hook is optional and names its script; installing the skill does not register it."
+        },
+        "references/due-diligence.md": {
+          "base_sha256": "149d4bd14637ca9eb143baca0b13dc393b8ebd41c4f8d369aa92b4a7bcd40e32",
+          "reason": "The archived evidence file is not part of this edition."
+        },
+        "references/efficient-runs.md": {
+          "base_sha256": "6fb31118241dad1df2d8af24eeb04975f402ac6894b81cd23c31190bb0827c87",
+          "reason": "The wiki rows are required for complete coverage of a public repository, not optional."
+        },
+        "references/evidence-vocabulary.md": {
+          "base_sha256": "bde4fc984f4455223956fd9f32f29f61a986ebc9213f5b800a20bf5583debbd2",
+          "reason": "The shared v4 copy, which names the collection as it is now called."
+        },
+        "references/gates.md": {
+          "base_sha256": "d41ae6bbcad40ed6eebcb9e390f3abc1cfe15d3874e4b15e56d9af1721ebb5c3",
+          "reason": "Adds the wiki checks to the complete-coverage list and names schema 3 beside schema 2, as the checker does."
+        },
+        "references/hook-intake.md": {
+          "base_sha256": "4f132536841f8c040c090390172ac9ce63e3660543cf7ca682afcf882dc2a5ed",
+          "reason": "The archived evidence file is not part of this edition."
+        },
+        "references/legal-research.md": {
+          "base_sha256": "981a03916ffe2e0750f76e27c376caefcd64ce0e3ab657252ad87dde627014f7",
+          "reason": "The skill-facing legal page exists; the old folder path does not."
+        },
+        "references/lessons.md": {
+          "base_sha256": "95edde8b9853cc0b39535c8721778ecedf3c4d2171996100f679dd374d0f3f7c",
+          "reason": "Adds the required --output argument to the documented command."
+        },
+        "references/profiles/frankenmine.md": {
+          "base_sha256": "0b0691791694af66f3b019b6162ecda34aa02014e2526943ea26eefffad5b6b2",
+          "reason": "Uses the collection's current name."
+        },
+        "references/profiles/self.md": {
+          "base_sha256": "70a90b2845e941fedd915973f143fff6be048f93c4508c31b20a5c154c77a8c5",
+          "reason": "Uses the collection's current name."
+        },
+        "references/profiles/westack.md": {
+          "base_sha256": "a4fa0ad7d949259fe94db109b5fab1bdbd8e68c665e0e201faaa356a3917a9d2",
+          "reason": "Uses the collection's current name."
+        },
+        "references/records.md": {
+          "base_sha256": "cbb7386e0da43f4c42b76019844498f68e0d26dd9c7f886506002d75e0a7b788",
+          "reason": "Limits the no-network statement to aa.py; the donor-fetching helpers do use the network."
+        },
+        "references/review-record.md": {
+          "base_sha256": "65c09054d05944465b397b40f166281f5b3682d7458502f820e82529d337bb0d",
+          "reason": "Finalize accepts schema-2 and schema-3 runs, and new runs are schema 3."
+        },
+        "references/trees-and-forest.md": {
+          "base_sha256": "7adff73c5853b7c7c5714931cd369dcb7f6a269f12f2cddf75e08aec65641c1c",
+          "reason": "Points complete runs of public repositories at the wiki rows the checker requires."
+        },
+        "references/user-profile.md": {
+          "base_sha256": "c6cf8fb5cd3f2866cdebbc85fbcdabcc30548037a447771dd0cef83c88f0978f",
+          "reason": "Names the current settings file. The rest is canonical."
+        },
+        "tests/test_r16b.py": {
+          "base_sha256": "bee5ffb168c920b460e7ac2c50f76c1a17cdb07f95680e79a11f3bb057e3bf0d",
+          "reason": "Pins the shared v4 vocabulary and reads the settings file under its current or its old name. Every check is unchanged."
+        },
+        "tests/test_r16c.py": {
+          "base_sha256": "85ea65706974d3217ee969188f2e1a69ff80f9fd656a36457118e2d73a1267f8",
+          "reason": "One comment names the collection as it is now called. Every executable line is unchanged."
         },
         "tests/test_westack_rename.py": {
           "base_sha256": "367c11147ece0e0477a86e99f6a4f018e21bd7717b5085355831787e0b1a6824",
@@ -37,27 +105,55 @@
       "overlays": {
         "BUILD_REPORT.md": {
           "base_sha256": "95365245bf383aa261e859306524990fe06223256cbbaa348da701980e7bdc12",
-          "reason": "Points the omitted evidence/ receipts and the private install-sync instruction at a public-edition note. Keeps the four old-name release-note mentions its rename guard counts."
+          "reason": "Points the omitted evidence/ receipts and the private install-sync instruction at a public-edition note. Keeps the four old-name release-note mentions its rename guard counts. The note names the current version."
+        },
+        "CHANGELOG.md": {
+          "base_sha256": "99caa0149184f4e6ce6e000c83ff17f60b48fb42922d40dd0f7e1cc351dd17ed",
+          "reason": "Neutral public release history omits owner names, private quotations, hand-off details, private research-ledger metadata and real Palette-run date/count/size statistics. Retains technical behavior, test history and known limits. One line no longer uses the collection's old name."
         },
         "README.md": {
           "base_sha256": "5c14c476eb8579daf9d0988f5353c0d7e7f78c9da2772f56d5ce7ae2b252715c",
           "reason": "Replaces links to the omitted evidence/ reviews with a statement that they are omitted, and notes that the design specification is a redacted public copy. Re-derived against the requested release; current additions retained."
         },
+        "SKILL.md": {
+          "base_sha256": "bc42e511bca6034ba86561635e38c9f51aba79acfb3cd611fe308e072fdf2275",
+          "reason": "The status no longer says unreleased, and the README pointer no longer claims it lists every command. The rest is canonical."
+        },
         "evals/LIVE_AGENT_PROTOCOL.md": {
           "base_sha256": "e2115b37d2a87a0629fd9bf040198c5a9cb01815056608524619f62ce4da22fe",
-          "reason": "The exploratory trial it cites under evidence/development-trial/ is omitted."
+          "reason": "The exploratory trial it cites under evidence/development-trial/ is omitted. Its status line now says what has and has not been run."
         },
         "evals/evals.json": {
           "base_sha256": "7da78e04c34e90458020ac3bd64e3d68648634dccbcdf96f69ccb9597e2fb651",
           "reason": "Eval 4 names private projects and one project's extraction rule; the same routing case is kept with a generic recipient."
         },
+        "references/continue-synthesis.md": {
+          "base_sha256": "5b0b1f1cf7b55eca2566c7d2647c9fed003735a8d11f121d5e333c9c56071bc6",
+          "reason": "Self-review is described with the current independence level instead of the older boolean. The rest is canonical."
+        },
+        "references/evidence-vocabulary.md": {
+          "base_sha256": "bde4fc984f4455223956fd9f32f29f61a986ebc9213f5b800a20bf5583debbd2",
+          "reason": "The shared v4 copy, which names the collection as it is now called."
+        },
         "references/research.md": {
           "base_sha256": "c80da477770223a62c9596b945db8508f11c83e455dca713f759f9ba4b28ee6d",
-          "reason": "The canonical text says research/ is byte-for-byte; the public design specification is redacted."
+          "reason": "The canonical text says research/ is byte-for-byte; the public design specification is redacted. The package is no longer called unpublished."
+        },
+        "references/seam-playbook.md": {
+          "base_sha256": "e581041f2d4c62c283f1ae719fb1c610e3dfb82c188053fb7cf0af91e7d90d7b",
+          "reason": "Omits two private research-artifact hash prefixes, internal research-record navigation and account-specific observation attribution. Retains every public donor pin/citation, attribution and qualification limit."
+        },
+        "references/seams-and-bridges.md": {
+          "base_sha256": "88ac0ebb7ca7ded579d7ec262c4b28d81f5a91727001e8af52fee54972b18477",
+          "reason": "The capability matrix header named version 0.3.1; the rows still hold for 0.3.9, so the column is now called Status. The rest is canonical. A new row names the commands added after 0.3.1."
+        },
+        "references/user-profile.md": {
+          "base_sha256": "465d5931712f1762476b27a30bbf7d7160a256c02e8e62e9031faa040dcf0dfa",
+          "reason": "Names the current settings file. The rest is canonical."
         },
         "research/FRANKENMINE_DESIGN_SPEC.md": {
           "base_sha256": "52f2d747e389750a4324c186226a272ff4fc9d262afd7e86266a7547a10d7e22",
-          "reason": "Hash-pinned research note: citations to a private repository replaced with links to this collection, plus a distribution note. The four old-name mentions its rename guard counts are untouched. Published sha256 is pinned in the scripts/package.py overlay."
+          "reason": "Hash-pinned research note: citations to a private repository replaced with links to this collection, plus a distribution note. The four old-name mentions its rename guard counts are untouched. Published sha256 is pinned in the scripts/package.py overlay. Its two links to this collection use the current repository name."
         },
         "research/SOURCE_PROVENANCE.json": {
           "base_sha256": "9b3f62bab6551b0095995eea7390e75ead5e67071508c5537c9064a424a1b156",
@@ -67,78 +163,149 @@
           "base_sha256": "558c4940999039752757554d4f2c8cea1acaef4008c0e32a666303563d148465",
           "reason": "Explicit expected-hash change for the redacted FRANKENMINE_DESIGN_SPEC.md; no other line changes. Re-derived against the requested release; current additions retained."
         },
-        "tests/westack_rename_tests.py": {
-          "base_sha256": "a433e043bc1c03c62e9e429d9d4255e8c8e50ad3bcff6d258a02c5ab329e10db",
-          "reason": "Its allowlist rows name four receipts and review records under evidence/ that this edition omits (machine paths, private project names), so the rows are removed and the planted-receipt control targets BUILD_REPORT.md (4 counted mentions) instead of evidence/results.json. The scanner, every other row and every other control are unchanged. Re-derived against the requested release; current additions retained."
-        },
-        "CHANGELOG.md": {
-          "base_sha256": "99caa0149184f4e6ce6e000c83ff17f60b48fb42922d40dd0f7e1cc351dd17ed",
-          "reason": "Neutral public release history omits owner names, private quotations, hand-off details, private research-ledger metadata and real Palette-run date/count/size statistics. Retains technical behavior, test history and known limits."
+        "tests/seam_ledger_tests.py": {
+          "base_sha256": "e20f9100c4ecfe05a9859ce2903c699276bcd8266e962f4c295aec825d6e9834",
+          "reason": "Canonical frozen digest/count (36 files) verified before projecting exactly the fourteen declared evidence exclusions, two historical research overlays and the shared v4 evidence vocabulary. Pins the derived public frozen digest and count; all frozen schemas/fixtures and digest assertion logic remain unchanged. No assertion is skipped."
         },
         "tests/seam_playbook_tests.py": {
           "base_sha256": "e9f78ca015ce22cf13e6cdf32a63dd9e7da0eada2d951d6432c606c80fa6cc38",
           "reason": "Anonymises the opening docstring and replaces the two private research-fingerprint wording pins with two exact public-edition provenance/disclosure phrases. All helper fixtures, behavioral assertions, negative controls and public donor pin assertions remain unchanged."
         },
-        "tests/trace_tests.py": {
-          "base_sha256": "df5d5423e6145d683234c8a92ded5b225d1a23a1662f88a9421136543e753115",
-          "reason": "Only the opening module docstring is anonymised, removing owner name and private conversation quotation. All imports, fixtures, assertions, controls and executable test logic are unchanged."
-        },
-        "tests/seam_ledger_tests.py": {
-          "base_sha256": "e20f9100c4ecfe05a9859ce2903c699276bcd8266e962f4c295aec825d6e9834",
-          "reason": "Canonical frozen digest/count (36 files) verified before projecting exactly the fourteen declared evidence exclusions and two historical research overlays. Pins the derived public frozen digest and count; all frozen schemas/fixtures and digest assertion logic remain unchanged. No assertion is skipped."
-        },
-        "references/seam-playbook.md": {
-          "base_sha256": "e581041f2d4c62c283f1ae719fb1c610e3dfb82c188053fb7cf0af91e7d90d7b",
-          "reason": "Omits two private research-artifact hash prefixes, internal research-record navigation and account-specific observation attribution. Retains every public donor pin/citation, attribution and qualification limit."
+        "tests/speed_lessons_tests.py": {
+          "base_sha256": "ddcd2c8181f10b3bd01de62004109efb3112f5ea1a8186e765bf8793f077bb5f",
+          "reason": "Omit private session references in the suite introduction. Preserve all checks."
         },
         "tests/speed_round_tests.py": {
           "base_sha256": "76e9e6e3e71a9feb57beb9aac055dea2546c7eea7370a1ac656d64a182aab2b4",
           "reason": "Only the module docstring changes: omit private Palette-run date and aggregate statistics. Every executable fixture, assertion and control is unchanged."
         },
-        "tests/speed_lessons_tests.py": {
-          "base_sha256": "ddcd2c8181f10b3bd01de62004109efb3112f5ea1a8186e765bf8793f077bb5f",
-          "reason": "Omit private session references in the suite introduction. Preserve all checks."
+        "tests/trace_tests.py": {
+          "base_sha256": "df5d5423e6145d683234c8a92ded5b225d1a23a1662f88a9421136543e753115",
+          "reason": "Only the opening module docstring is anonymised, removing owner name and private conversation quotation. All imports, fixtures, assertions, controls and executable test logic are unchanged."
+        },
+        "tests/westack_rename_tests.py": {
+          "base_sha256": "a433e043bc1c03c62e9e429d9d4255e8c8e50ad3bcff6d258a02c5ab329e10db",
+          "reason": "Its allowlist rows name four receipts and review records under evidence/ that this edition omits (machine paths, private project names), so the rows are removed and the planted-receipt control targets BUILD_REPORT.md (4 counted mentions) instead of evidence/results.json. The scanner, every other row and every other control are unchanged. Re-derived against the requested release; current additions retained."
         }
       }
     },
     "carrier-pigeon": {
       "notes": "Original skill: CLI, listener host, MCP server, the co-work engine and its four sub-skills (skills/co-*), and their tests. Runtime mailbox data, receipts, logs and host/secrets are not part of the snapshot. Public edition 0.15.1 uses configurable generic human identity and explicit legacy key/approval-field settings; no live mailbox or keys are bundled or migrated. All source and tests use anonymous examples.",
       "exclude": [],
-      "overlays": {}
+      "overlays": {
+        "SKILL.md": {
+          "base_sha256": "1c6a0b66580c23e0326a0ab92fda05d3540cc01ce258b96b433d4f74b2b0214b",
+          "reason": "Corrects which sessions are woken or notified, how many Claude sessions the listener runs, and the list of yes/no flags."
+        },
+        "references/codex.md": {
+          "base_sha256": "67c2096a1020ce673ae5b6a4870f31be088f7f2b86462ee3e1c415ccd729993a",
+          "reason": "Corrects which mail the listener takes and how long a forked conversation continues."
+        },
+        "references/listener.md": {
+          "base_sha256": "9799da7dc1c80e3d8132015358ef67abd2f1546da689e73880d05809a61bf54a",
+          "reason": "Corrects the session count, the MCP configuration, the list of wake exceptions and a script that does not ship."
+        },
+        "references/mcp.md": {
+          "base_sha256": "336e1a30b4aa4ce63e130216cc85cab7bc924caf80277e4508fc520a301c8cb3",
+          "reason": "Limits the no-wake rule for plain replies to the listener."
+        },
+        "references/reliable-tasks.md": {
+          "base_sha256": "939e18f2fe6832eb4bd68601571afdd15a93853467b1d8c18e5ded881a253946",
+          "reason": "New signatures use payload version 3; the page heading no longer names an old release."
+        },
+        "tests/live/README.md": {
+          "base_sha256": "a8aceee7c48b9869e43490e39e97c8c5d1edb0c778e558e9e93d6c8864738c0b",
+          "reason": "Limits an old statement to the results it was written about."
+        }
+      }
     },
     "westack": {
-      "notes": "Two records ship although the rest of tests/results/ does not: provenance/ARTIFACT_REVIEW.md (a dated review) and tests/results/tests-final.json (the final test receipt). Both are clean on the leak patterns, and westack's own rename guard lists both in its keep list, so an edition that omits them fails that guard. The other receipts stay excluded as machine-specific transcripts; 12 of them contain machine paths and private project names. The owner attribution in provenance/lineage.json is anonymized to user in the current privacy edition, with historical meaning and source identifiers preserved.",
+      "notes": "Built from the 0.3.1 source commit (37feb98). Omits records of earlier releases and private inputs: the 0.2.0 package manifest, the build inputs, the artifact review and every test receipt except usage-trials.json, which the acceptance results cite.",
       "exclude": [
         "tests/results/**",
         "!tests/results/usage-trials.json",
-        "!tests/results/tests-final.json"
+        "provenance/ARTIFACT_REVIEW.md",
+        "provenance/build-inputs.json",
+        "provenance/*-0.2.0-package-manifest.json"
       ],
       "overlays": {
+        "CHANGELOG.md": {
+          "base_sha256": "a5878cfdca4148a923f827e3f23d40a5e81078c305386414923920139a3055e9",
+          "reason": "One entry names the shared vocabulary without the collection's old name. Every other line is canonical."
+        },
+        "README.md": {
+          "base_sha256": "544e1b2d1dfed47eea8665bb26758383927313db51e46be87aabec21d063f488",
+          "reason": "Drops what other pages already say (host locations, documentation dates, validator commands, archive notes) and the unzip instruction, which does not apply to this collection. Limits, commands and the 0.3.0 result scope are kept."
+        },
         "provenance/RIGHTS.md": {
           "base_sha256": "0f9370eb64aa80bc72397e60bc5061b4b7f095aaffbe03efed23eb56f5afeabe",
-          "reason": "The collection also publishes adopt-adapt, so 'not bundled, relicensed or redistributed' becomes 'not bundled into westack or relicensed by westack'. Re-pinned to westack 0.3.1 (commit 37feb98); every other byte is the canonical file."
+          "reason": "The collection also publishes adopt-adapt, so 'not bundled, relicensed or redistributed' becomes 'not bundled into westack or relicensed by westack'. The closing paragraph described build-inputs.json, which this edition omits, and is removed with it. Every other byte is the canonical file."
+        },
+        "provenance/lineage.json": {
+          "base_sha256": "b31b5574d98a98d2cae48cec193ed4be2bca4b073fda5d2945668ff1279cb1e2",
+          "reason": "The owner attribution reads user, with its meaning kept, and one field names the records this edition omits. The vocabulary record says which copy this edition ships."
+        },
+        "references/evidence-vocabulary.md": {
+          "base_sha256": "bde4fc984f4455223956fd9f32f29f61a986ebc9213f5b800a20bf5583debbd2",
+          "reason": "The shared v4 copy, which names the collection as it is now called."
+        },
+        "tests/acceptance-results.json": {
+          "base_sha256": "60d387755854c8d666f5c1be711ef40f9959000e32b6c1013cf1037de562dab2",
+          "reason": "Removes one pointer to build-inputs.json, which this edition omits. Every recorded result is unchanged."
+        },
+        "tests/test_rename_guard.py": {
+          "base_sha256": "8e5b8226b7dbb6e70def17426f72c8afeb0ad0d681a0636bf1eab18d77d8ff90",
+          "reason": "Its keep list names records this edition omits, and the guard fails on a keep entry that matches nothing, so those four rows are removed. The scanner and every other row and control are unchanged."
         }
       }
     },
     "jobscura": {
-      "notes": "Jobscura 0.5.0 with nine focused workflows, hash-pinned identity-neutral links and shared local-profile pointers. Canonical source is the sanitized 0.5.0 edition at 45a7b9c. Private context selection and application permissions remain explicit.",
+      "notes": "Jobscura 0.5.0 with nine focused workflows, hash-pinned identity-neutral links and shared local-profile pointers. The source is this repository's sanitized 0.5.0 edition at 45a7b9c, plus the scripts/board_feed.py correction and its test from fb914d1. Private context selection and application permissions remain explicit.",
       "exclude": [],
       "overlays": {
-        "README.md": {
-          "base_sha256": "854237920c9539c3003bad3895ef5d3866c2bc1b55def96ae2cffc56e57044e0",
-          "reason": "Anonymise own-source account links or connect the shared local profile. Context selection and application permissions stay explicit."
+        ".codex-plugin/plugin.json": {
+          "base_sha256": "d1f403c780f8ac0e7cb57c054e8df46f140f86781039e86c7528f13e4aef1281",
+          "reason": "The author and developer labels name the current collection. The package identifier and every other field are canonical."
+        },
+        "CHANGELOG.md": {
+          "base_sha256": "de9ae510cac2faef3bfbced2c6bb6f7ce4e97847c3cdc5bf5ded74933dc59424",
+          "reason": "The 0.5.0 entry no longer calls the published version unreleased, and one older line no longer uses the collection's old name. The rest is canonical."
         },
         "NOTICE.md": {
           "base_sha256": "32aae1cfac40a422fa9702d4289271337688308dd17f023105949ebc52e3c416",
-          "reason": "Anonymise own-source account links or connect the shared local profile. Context selection and application permissions stay explicit."
+          "reason": "Anonymise own-source account links or connect the shared local profile. Context selection and application permissions stay explicit. Uses the collection's current name."
         },
-        "context/user-context.schema.json": {
-          "base_sha256": "24b9801a8855adccb500199e089616b28e52490037c286a3258836c0247e1faf",
-          "reason": "Anonymise own-source account links or connect the shared local profile. Context selection and application permissions stay explicit."
+        "README.md": {
+          "base_sha256": "854237920c9539c3003bad3895ef5d3866c2bc1b55def96ae2cffc56e57044e0",
+          "reason": "Anonymise own-source account links or connect the shared local profile. Context selection and application permissions stay explicit. Uses the collection's current name."
         },
         "SKILL.md": {
           "base_sha256": "5978818720d1841a09287fd4a15421b57083c7308dbc7d398732eccbeb8da77e",
           "reason": "Anonymise own-source account links or connect the shared local profile. Context selection and application permissions stay explicit."
+        },
+        "context/README.md": {
+          "base_sha256": "b427bd725de0deef6dfb5159b20695c9bd6220631f977bf4d66652ee36c08e09",
+          "reason": "Names the current collection and says how an unavailable timezone is reported. The rest is canonical."
+        },
+        "context/user-context.schema.json": {
+          "base_sha256": "24b9801a8855adccb500199e089616b28e52490037c286a3258836c0247e1faf",
+          "reason": "Anonymise own-source account links or connect the shared local profile. Context selection and application permissions stay explicit. The identifier names the current collection."
+        },
+        "evals/README.md": {
+          "base_sha256": "6e72c5abb3bfa25a8d6a94b9a80295385f53edeefad180556ac1c2f4e1a3bcb5",
+          "reason": "Says where the optional JSON result goes and that packaging stops while it is present. The rest is canonical."
+        },
+        "plugin.json": {
+          "base_sha256": "7107925bf65506957822a3bd4236c304ace76cf73009f1d539e153f06efdcb01",
+          "reason": "The author and developer labels name the current collection. The package identifier and every other field are canonical."
+        },
+        "references/helpers.md": {
+          "base_sha256": "399d45cd44f462d9ab0453424a814035bad6eabde2360f6d5ba404364b9813b2",
+          "reason": "Output files, output formats, coverage statuses and the context path are described as the helpers behave. The rest is canonical."
+        },
+        "scripts/deadlines.py": {
+          "base_sha256": "000015d4f165f7ece1745c0a7a39c583d501bf73fbd44a92422ee0aa39aac541",
+          "reason": "The calendar file's product label names the current collection. Every other line is canonical."
         },
         "skills/application-history/SKILL.md": {
           "base_sha256": "d28398eb1ef864cf438b5497276f9e9666027c5b30985f6fb893a2b7617af339",
@@ -150,11 +317,19 @@
         },
         "skills/application-packet/SKILL.md": {
           "base_sha256": "dfe228fdeb50ab2fa6cdfd2932109aee1845a7722fad66c76f94df6fa9013dc2",
-          "reason": "Anonymise own-source account links or connect the shared local profile. Context selection and application permissions stay explicit."
+          "reason": "Anonymise own-source account links or connect the shared local profile. Context selection and application permissions stay explicit. The manual retrieval step names the two modules the packet helper imports."
+        },
+        "skills/application-packet/references/command-guide.md": {
+          "base_sha256": "bcd796d67228103926a4b64a450aa951a1ba79bc5cdc8cbea7db9b0ddae7d285",
+          "reason": "The validate command's success status is quoted as the helper returns it. The rest is canonical."
         },
         "skills/application-tracking/SKILL.md": {
           "base_sha256": "6a67e7196d4b5d4e962db3a7f9c92e3a3ccbdce9f9de3897a770a4fa489c48f3",
           "reason": "Anonymise own-source account links or connect the shared local profile. Context selection and application permissions stay explicit."
+        },
+        "skills/application-tracking/references/tracking-procedure.md": {
+          "base_sha256": "5951a06a4abd55114fea90fa0ad5bf0762c630b063b1cf9998e1a0bb7a006ad7",
+          "reason": "Names the two conventions the deadline helper leaves to the agent. The rest is canonical."
         },
         "skills/application-writing/SKILL.md": {
           "base_sha256": "4bccc2d3fb517cdb4dbba512dbf1123b74cebc31e7dae458d2971e58552fe02d",
@@ -186,11 +361,7 @@
       "overlays": {
         "CHANGELOG.md": {
           "base_sha256": "51d4b38535079fa2a90d23798b48b641d10ca2a9764229bf49d7dade5d5f1f1d",
-          "reason": "The 0.2.0 entry names the private projects whose profile is excluded; it now says recipients with existing statistics and shadow tooling are routed to that tooling. Every other byte is canonical."
-        },
-        "references/study-v2.md": {
-          "base_sha256": "b547daec1ea38269f2157fd1f19739090d60c8e39f12ecdb6647643ecc633024",
-          "reason": "One sentence names the private projects and links the excluded radar-maginot.md profile; it now routes any recipient with its own shadow/statistics facility to that facility. Every other byte is canonical."
+          "reason": "The 0.2.0 entry names the private projects whose profile is excluded; it now says recipients with existing statistics and shadow tooling are routed to that tooling. One line no longer uses the collection's old name. Every other byte is canonical."
         },
         "SKILL.md": {
           "base_sha256": "5dac99c90de04e6a8191b82e37c2fe394780ba411e4e947b95901d5888a20cf7",
@@ -198,19 +369,35 @@
         },
         "references/design-spec.md": {
           "base_sha256": "929e0e2e072691a9d6dcf51e73dedd836a0ddc3c0212654b0ba7b07cf2b498bb",
-          "reason": "Generalize private project/lab navigation and omit its private profile from the package tree; keep the full generic design and qualification limits. Re-derived for 0.2.0: the canonical 0.2.0 header, implementation and sequencing additions are carried with the owner's name replaced by 'the product owner' and the private design document's criterion number replaced by its description."
+          "reason": "Generalize private project/lab navigation and omit its private profile from the package tree; keep the full generic design and qualification limits. Re-derived for 0.2.0: the canonical 0.2.0 header, implementation and sequencing additions are carried with the owner's name replaced by 'the product owner' and the private design document's criterion number replaced by its description. Brings the package tree, source version, helper list and implemented-schema statement up to 0.2.0."
+        },
+        "references/discovery.md": {
+          "base_sha256": "d988040c3dec4e525959cc921636853e053eb131f645374242216f8b2e28f57b",
+          "reason": "The worked example's files are in assets/discovery/."
+        },
+        "references/languages.md": {
+          "base_sha256": "3cab7f43c0e74b5a8b47d00a0c38a4807c5620cab87a4db9421be712d172229f",
+          "reason": "The support statement names the current version."
         },
         "references/lifetime.md": {
           "base_sha256": "de820b4aed2a9dc6f2b76b1b2881a141ce2888ed64e9c26cec97568b405350a2",
           "reason": "One sentence names the owner; it now reads 'the owner's applicable authority'. Every other byte is canonical. The canonical wording should be neutralised in the next source version, which will make this overlay unnecessary."
         },
+        "references/skill-usage.md": {
+          "base_sha256": "67166835eee2172450ce6455fea8eee916a8fef579bb642801411942f10a0125",
+          "reason": "Retain guidance roles and gaps while omitting creation-host paths, private profiles and raw local session records. Re-derived for 0.2.0: adds the path-free 0.2.0 isolated-build section and the updated test count. Uses the collection's current name and does not present the unpublished westack sub-skills as part of it."
+        },
+        "references/study-v2.md": {
+          "base_sha256": "b547daec1ea38269f2157fd1f19739090d60c8e39f12ecdb6647643ecc633024",
+          "reason": "One sentence names the private projects and links the excluded radar-maginot.md profile; it now routes any recipient with its own shadow/statistics facility to that facility. Every other byte is canonical."
+        },
+        "references/user-profile.md": {
+          "base_sha256": "2b679b7c582a188f16aa14215bc46097042e950578a141f8577aa345123d67e0",
+          "reason": "Names the current settings file. The rest is canonical."
+        },
         "scripts/controls.py": {
           "base_sha256": "433a4e7dcb3abfda1692c6df1eca95189a5b166eafef05ee3a817f7186919b7b",
           "reason": "The canonical control runner hard-codes the creation machine's research folder as the only allowed output root (a machine path and a portability defect). The public copy allows a new directory under the current working directory instead, but rejects any output inside the skill package, because the runner copies the package for each mutant and an output beneath it would be copied into itself (review finding on PR #6). The guard against reusing an existing directory and every other line are unchanged. No test invokes this runner. The next source version should make the root portable, which will make this overlay unnecessary."
-        },
-        "references/skill-usage.md": {
-          "base_sha256": "67166835eee2172450ce6455fea8eee916a8fef579bb642801411942f10a0125",
-          "reason": "Retain guidance roles and gaps while omitting creation-host paths, private profiles and raw local session records. Re-derived for 0.2.0: adds the path-free 0.2.0 isolated-build section and the updated test count."
         }
       }
     },
@@ -219,7 +406,28 @@
       "exclude": [
         "CHANGELOG.md"
       ],
-      "overlays": {}
+      "overlays": {
+        "SKILL.md": {
+          "base_sha256": "d10a54e28b608ef216fcf00449f2248dcfff1585c9e021cd97ad39c72a59471c",
+          "reason": "Says Palette is a separate, optional tool; it is not part of this collection."
+        },
+        "references/coverage.md": {
+          "base_sha256": "d0ae9c0e5eea3aaeb26a920e4bd5afd0f5f59afa1697a0b4b33917de4c0d1b6d",
+          "reason": "Says Palette is a separate, optional tool; it is not part of this collection."
+        },
+        "references/user-profile.md": {
+          "base_sha256": "7c832cd651d4aa8f1fc54c6aba8f4c944343ffb475f51f947388045cf59f88a3",
+          "reason": "Names the current settings file. The rest is canonical."
+        },
+        "skills/deeper-dive/SKILL.md": {
+          "base_sha256": "d4b6acc923f62c904f29166631d13d3cdee447907530edb57c641406ff665b47",
+          "reason": "Says Palette is a separate, optional tool; it is not part of this collection."
+        },
+        "tests/check_draft.mjs": {
+          "base_sha256": "b707e80c24dd72de8efdff3fe28cd7231b53024ef0d1270caa1813b44618e5d6",
+          "reason": "Checks for the settings file under its current name. Every other check is canonical."
+        }
+      }
     }
   }
 }

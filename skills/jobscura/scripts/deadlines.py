@@ -310,7 +310,7 @@ def calendar(result, timezone_name, skipped=None):
     tz = zone(timezone_name)
     as_of = common.parse_timestamp(result["as_of"], "as_of")
     windows = result["conventions"]["reminder_windows_days"]
-    lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Skill Belt//Jobscura deadlines " + VERSION + "//EN",
+    lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Westack Skills//Jobscura deadlines " + VERSION + "//EN",
              "CALSCALE:GREGORIAN", "METHOD:PUBLISH", "X-WR-CALNAME:Job application deadlines"]
     events, uids = 0, set()
     for record in result["records"]:

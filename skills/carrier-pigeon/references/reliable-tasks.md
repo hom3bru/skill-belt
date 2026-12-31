@@ -1,4 +1,4 @@
-# Reliable task handoffs (0.11.0)
+# Reliable task handoffs
 
 The requested upgrade makes a cross-client ask recoverable without changing the local mailbox or installing a service or dependency. Existing messages, CLI commands and text replies remain usable. New lifecycle controls are opt-in where they change a request's contract.
 
@@ -68,7 +68,7 @@ For example, `{type:"object", properties:{count:{type:"integer",minimum:0}}, req
 
 When a schema was requested, `completed` requires a valid result. `blocked`, `declined` and `partial` may return a truthful body without result data; they must not fabricate success fields to fit a schema. Any supplied result is still validated against the requested schema.
 
-Raw message frontmatter keeps schema/result/evidence as canonical JSON strings for compatibility. `task_status` decodes them. New Windows Hello signatures use payload version 2 and bind task controls, results, sender session and handoff references; legacy signatures with uncovered execution metadata require signing again. No new Windows Hello gesture is performed by automated tests.
+Raw message frontmatter keeps schema/result/evidence as canonical JSON strings for compatibility. `task_status` decodes them. New Windows Hello signatures use payload version 3 and bind task controls, results, sender session and handoff references; legacy signatures with uncovered execution metadata require signing again. No new Windows Hello gesture is performed by automated tests.
 
 ## Validation
 

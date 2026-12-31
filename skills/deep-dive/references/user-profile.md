@@ -1,6 +1,6 @@
 # User profile
 
-Personal values come from the local profile ~/.claude/skill-belt-profile.json if present; otherwise ask the user.
+Personal values come from the local profile ~/.claude/westack-skills-profile.json if present; otherwise ask the user.
 
 Resolve local paths from the profile when available, otherwise ask the user for the paths needed by the task. Placeholders represent local directories and must be resolved before file operations.
 

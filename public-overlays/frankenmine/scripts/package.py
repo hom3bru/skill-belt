@@ -11,7 +11,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE_HASHES = {
-    "FRANKENMINE_DESIGN_SPEC.md": "2362e2747a64af7c8004365bed8940d43da17bb5da740ba6f058baa487c5537e",
+    "FRANKENMINE_DESIGN_SPEC.md": "fcb2d1cd62d2f3d5b30fbb6884e5a874807ea5425462f2b784cd7ca898ea51e8",
     "prior_art.json": "9da39037f96be4d1e579d64187e69a0577c57e63be7b22ad9d8b15e7c3c99b6b",
     "translation-research.json": "d4dcab448abebd0d4dbd38ad0558714bde6fac22349855ae800710935eef5bd6",
     "tool_map.json": "b91ec0810c20ed3dd4f1f494d71d50f6f398e48e03f8bd7b4c13d292c40ccc23",

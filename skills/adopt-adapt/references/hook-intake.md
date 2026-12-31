@@ -1,4 +1,4 @@
-<!-- Policy for any hook transplanted from a donor. Evidence for each rule (Codex and gstack hook implementations at their reviewed pins) is archived in historical-findings.md section D. -->
+<!-- Policy for any hook transplanted from a donor. Evidence for each rule (Codex and gstack hook implementations at their reviewed pins) is archived in historical-findings.md section D where an edition ships it. -->
 # Hook intake policy
 
 A donor hook is never "adopted as-is". A plan that transplants a hook must state each rule below as met, or the result is ADAPT-with-prerequisite. aa.py checks `ledger.hooks[]`.

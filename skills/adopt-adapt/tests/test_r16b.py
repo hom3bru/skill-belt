@@ -13,7 +13,7 @@ import unittest
 from test_aa import aa, fixture, SCRIPT
 
 ROOT = Path(__file__).resolve().parents[1]
-VOCABULARY_SHA256 = "bde4fc984f4455223956fd9f32f29f61a986ebc9213f5b800a20bf5583debbd2"  # skill-belt shared/evidence-vocabulary.md v3 (v2 was b905e2c3...; v3 only renames the recipient skill to westack)
+VOCABULARY_SHA256 = "726facbae933c958e0c69957ea750f8e74ba754578b5f4686aa7cbdf608a30fa"  # the collection's shared/evidence-vocabulary.md v4 (v3 was bde4fc98...; v4 only renames the collection)
 
 def personal_patterns(profile):
     """Keep personal values local while checking each bounded name and handle."""
@@ -21,7 +21,9 @@ def personal_patterns(profile):
     return [r"(?i:\b" + re.escape(value) + r"\b)" for value in values if value]
 
 
-PROFILE_PATH = Path.home() / ".claude/skill-belt-profile.json"
+PROFILE_PATH = Path.home() / ".claude/westack-skills-profile.json"
+if not PROFILE_PATH.is_file():
+    PROFILE_PATH = PROFILE_PATH.with_name("skill-belt-profile.json")  # the name before December 30, 2026
 LOCAL_PROFILE = json.loads(PROFILE_PATH.read_text(encoding="utf-8")) if PROFILE_PATH.is_file() else {}
 PERSONAL_PATTERNS = personal_patterns(LOCAL_PROFILE)
 PRIVATE_TERMS = re.compile("|".join([

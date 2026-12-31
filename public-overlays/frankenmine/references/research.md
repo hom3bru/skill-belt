@@ -19,7 +19,7 @@ Research-time facts (26 October 2026) remain attributed to those dossiers; this 
 | AlphaTrans / ReCodeAgent / TransCoder / RepoTransBench / TransLibEval | Staged translation and explicit library/semantic mismatch validation | Pair/benchmark-relative results; no universal translation; rights vary |
 | WIT / FFI / gRPC docs | Explicit optional boundary contracts | ABI, resource, cancellation and transport semantics still need proof |
 
-The task uses ideas and the user's own design; no third-party implementation is copied into the helper. Helpers, fixtures and slice are authored for this task. Research source text preserves its original attribution and qualifications. No open-source license was selected for the user's unpublished package, and this build grants no rights to other sources.
+The task uses ideas and the user's own design; no third-party implementation is copied into the helper. Helpers, fixtures and slice are authored for this task. Research source text preserves its original attribution and qualifications. No open-source license was selected for the user's package, and this build grants no rights to other sources.
 
 The installed adopt-adapt and REA instructions were read as reference material. Frankenmine's implementation mode follows the user's explicitly authorized scope; adopt-adapt's default plans-only evaluation mode is not applied as a ban on this separate build.
 

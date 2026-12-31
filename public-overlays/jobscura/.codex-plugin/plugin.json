@@ -1,0 +1,26 @@
+{
+  "interface": {
+    "developerName": "Westack Skills",
+    "displayName": "Jobscura",
+    "shortDescription": "Job search and applications",
+    "longDescription": "Jobscura: source-grounded job search from discovery and fit assessment through tracking, evidence-checked writing, reviewed packets, outreach, interview practice and offer negotiation, with deterministic offline helpers and explicit private user context.",
+    "category": "Other",
+    "capabilities": [],
+    "defaultPrompt": null
+  },
+  "name": "application-assistant-workflows",
+  "version": "0.5.0",
+  "description": "Jobscura: source-grounded job search from discovery and fit assessment through tracking, evidence-checked writing, reviewed packets, outreach, interview practice and offer negotiation, with deterministic offline helpers and explicit private user context.",
+  "author": {
+    "name": "Westack Skills"
+  },
+  "keywords": [
+    "job search",
+    "resume",
+    "cover letter",
+    "interview",
+    "offer negotiation",
+    "application tracking"
+  ],
+  "skills": "./skills"
+}

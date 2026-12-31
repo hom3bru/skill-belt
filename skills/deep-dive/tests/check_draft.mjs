@@ -100,7 +100,7 @@ for (const [name, rel, re] of transfers) check('transfer ' + name, () => { if (!
 // Public canonical content must stay anonymous and share the local profile contract.
 const profileText = R('references/user-profile.md');
 check('shared profile contract', () => {
-  if (!profileText.includes('Personal values come from the local profile ~/.claude/skill-belt-profile.json if present; otherwise ask the user.')) throw new Error('profile contract missing');
+  if (!profileText.includes('Personal values come from the local profile ~/.claude/westack-skills-profile.json if present; otherwise ask the user.')) throw new Error('profile contract missing');
 });
 for (const placeholder of ['research_root', 'palette_home', 'plans_dir', 'cp_home', 'projects_root']) {
   check('profile path ' + placeholder, () => { if (!profileText.includes('<' + placeholder + '>')) throw new Error('placeholder missing'); });

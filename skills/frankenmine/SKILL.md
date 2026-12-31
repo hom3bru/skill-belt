@@ -3,7 +3,7 @@ name: frankenmine
 description: Design a NEW product by mining mechanisms from several repos or sources (combine, fuse or take the best parts of X, Y and Z), or continue such a multi-source build through design, authorized implementation and evaluation. Sketches 2-3 designs, ablated against the best existing solution and a minimal fresh build; fusion is optional. Improving an existing project is adopt-adapt; recovering one shipped or opaque product is reverse-engineer-anything (REA). Not for code review, Git merges or installing a chosen dependency.
 metadata:
   version: "0.3.9"
-  status: "Unreleased prototype; package validation is separate from live-agent qualification."
+  status: "Prototype; package validation is separate from live-agent qualification."
 ---
 # Frankenmine
 
@@ -28,7 +28,7 @@ Prefer source tools. Reserve REA for necessary, authorized opaque or shipped-art
 ## Choose the record
 - **Answer** (default): the reply, plus any requested dossier, as narrative. Lead with `Stitched code units: N (IDs) · Borrowed ideas: M (IDs)`, then the designs, recommended first, for the user to pick or mix, then one line per donor's final state. No helper and no other files.
 - **Lite** (a checked dossier on request; up to three donors, design only): `scaffold-lite --output "<output-folder>/draft.md"` writes the [lite dossier](examples/lite-dossier.md); fill it, `stamp` it into `"<output-folder>/DOSSIER.md"`, and run `check-lite` until `lite-complete`.
-- **Full** (large catalogues, an existing JSON record, implementation with receipts, or machine checking on request): the JSON envelope in [record contracts](references/contracts.md). `check` exits nonzero until design-ready; it cannot review architecture or show runtime benefit. The [README](README.md) lists every command.
+- **Full** (large catalogues, an existing JSON record, implementation with receipts, or machine checking on request): the JSON envelope in [record contracts](references/contracts.md). `check` exits nonzero until design-ready; it cannot review architecture or show runtime benefit. The [README](README.md) lists core commands.
 
 The helper refuses to write inside the skill folder. Pass absolute paths: `python "<skill-directory>/scripts/frankenmine.py" init "<output-folder>/run.json"` (or `python3`).
 

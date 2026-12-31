@@ -30,7 +30,7 @@ The initial product is an agent skill, not a new autonomous execution platform. 
 
 ## 2. User decisions and accepted assumptions
 
-The user requested a skill named Rule Or Reason, a hyper-comprehensive design specification, a recent online research foundation, helpful use of Skill Belt guidance, explicit disclosure of guidance outside that collection, and broad language support.
+The user requested a skill named Rule Or Reason, a hyper-comprehensive design specification, a recent online research foundation, helpful use of this collection's guidance, explicit disclosure of guidance outside that collection, and broad language support.
 
 This specification adopts these reversible implementation choices:
 
@@ -129,7 +129,7 @@ Evidence levels distinguish author/document claims, source presence, traced wiri
 | Resume | “Continue this study” | Recover state and prior authority before dependent work | Brief, stale/unknown states, next useful action |
 | Explain | “Why does this still need a model?” | Analyze existing evidence | Remaining reasoning/acquisition map without forcing an experiment |
 
-Modes are semantic intent, not claims that a standalone “ror” command exists. Version 0.1.0 is invoked through its host skill interface as $rule-or-reason. Only the recorded-output helper has a bundled CLI.
+Modes are semantic intent, not claims that a standalone “ror” command exists. The skill is invoked through its host skill interface as $rule-or-reason. Only the bundled helper scripts have a CLI.
 
 Do not route generic UI styling, arbitrary code review, unrelated debugging, or model-provider setup to this skill solely because an AI library appears in the repository. A user can explicitly invoke it, but the agent should still explain when no model-conversion decision is present.
 
@@ -397,7 +397,7 @@ Conceptual records include:
 - Boundary record: supported scope, unresolved cases, counterexamples, invalidation conditions.
 - Skill-use record: guidance used, membership assumption, role, adaptations, gaps.
 
-These conceptual records are not all implemented schemas in version 0.1.0. The case/arm/report schemas of the comparison helper are implemented; other records are agent-authored task artifacts or issued by an existing project harness.
+These conceptual records are not all implemented schemas. The case/arm/report schemas of the comparison helper and the schema-v2 records in [study-v2.md](study-v2.md) are implemented; other records are agent-authored task artifacts or issued by an existing project harness.
 
 Use content identities for source/input/configuration/evaluator/runtime versions when needed for the claim. Record mutable external source versions or snapshot identity. A bare URL, branch name, current clock, or model marketing name is not a frozen executable identity.
 
@@ -586,24 +586,38 @@ The skill package contains:
 ~~~text
 rule-or-reason/
   SKILL.md
+  CHANGELOG.md
   agents/openai.yaml
   references/
     design-spec.md
     languages.md
     construction.md
     mechanisms.md
+    discovery.md
+    lifetime.md
     evaluation.md
+    study-v2.md
     research.md
     skill-usage.md
     user-profile.md
   scripts/
     compare.py
+    study.py
+    demo.py
+    controls.py
   assets/
     example-cases.json
     example-baseline.json
     example-candidate.json
+    obligations-source.json
+    obligations-plan.json
+    obligations-request.json
+    lifetime.json
+    discovery/
   tests/
     test_compare.py
+    test_study.py
+    test_templates.py
 ~~~
 
 SKILL.md carries mode routing, the decision contract, conversion reasoning, evaluation essentials, and verdict semantics. Large conditional details stay in references. The full specification is read for extension or review, not automatically on every task.
@@ -612,7 +626,7 @@ The UI display name is Rule Or Reason. The invocation identifier is $rule-or-rea
 
 Bundled examples are fully populated authored synthetic records. They demonstrate the helper's mechanics and Unicode handling; they are not natural-population examples or measured algorithm executions. Test code is a maintained verification aid, not loaded as normal skill context.
 
-The package's source is new authored work informed by the research and Skill Belt guidance recorded in skill-usage.md. A future submission, redistribution, license choice, shared installation, or synchronization is separate from this local creation request.
+The package's source is new authored work informed by the research and collection guidance recorded in skill-usage.md. A future submission, redistribution, license choice, shared installation, or synchronization is separate from this local creation request.
 
 ## 31. Implemented helper contract
 
@@ -768,7 +782,7 @@ A requirement can be specified without being broadly verified. The delivery evid
 
 **Usable through the host when available and authorized:** source search, source-level interpretation, existing parsers/language servers, recipient-native implementation, project tests, existing evaluation harnesses, and retained evidence artifacts.
 
-**Not bundled:** automatic whole-repository scanner; a complete call/dependency graph engine; per-language parser/runtime adapters; general candidate execution; OS sandbox; custom semantic evaluator plugins; statistical inference; provider calls; model training; production monitoring; protected-label custody; deployment/promotion; a standalone “ror discover” executable.
+**Not bundled:** automatic whole-repository scanner; a complete call/dependency graph engine; per-language parser/runtime adapters; general candidate execution; OS sandbox; custom semantic evaluator plugins; statistical inference beyond the v2 helper's Wilson, exact McNemar and paired Newcombe calculations; provider calls; model training; production monitoring; protected-label custody; deployment/promotion; a standalone “ror discover” executable.
 
 **Not demonstrated by the initial package:** reliability across every language, a general semantic-equivalence guarantee, improved real-world extraction accuracy, reduction in production spend, or better agent outcomes across a representative task population.
 
@@ -807,9 +821,9 @@ No unresolved product decision blocks the initial generic skill. The following d
 
 Defaults must not silently settle these where they materially change product behavior. Discovery can proceed with clearly conditional recommendations while the decision remains open.
 
-## 41. Provenance, Skill Belt use, and review status
+## 41. Provenance, skill use, and review status
 
-The canonical process record is skill-usage.md. The user identified westack, frankenmine, and adopt-adapt as relevant Skill Belt guidance; not every installed skill's membership was assumed.
+The canonical process record is skill-usage.md. The user identified westack, frankenmine, and adopt-adapt as relevant guidance from this collection; not every installed skill's membership was assumed.
 
 Westack research, draft/documentation, scoped build, and document-review guidance serve distinct roles. Frankenmine supplies pattern-only synthesis, alternatives, ownership/seam, and cross-language lenses; a formal full/lite donor-fusion workflow is not claimed. Adopt-adapt supplies recipient routing/evidence boundaries and routes a new multi-source product away from ordinary existing-project adoption.
 
@@ -834,4 +848,4 @@ The wider mechanism pass also covers acquisition/checkpoint commit order, pre-ga
 
 Coverage is explicit: a repository inventory and selected mechanism/caller/test reads are not a full-repository audit. Source-present but unwired helpers, tests pinning known defects, partial identity migrations, uninstrumented cost axes, and documentation claims about free economics or model ceilings are retained as limitations rather than silently adopted.
 
-Public edition note: this specification preserves the generic design and source-derived mechanisms. Private project navigation, local machine paths and raw source-review/session records are omitted. This edition is generated from the frozen 0.1.1 canonical snapshot; it does not claim a released source commit or broader agent qualification.
+Public edition note: this specification preserves the generic design and source-derived mechanisms. Private project navigation, local machine paths and raw source-review/session records are omitted. This edition is generated from the 0.2.0 canonical snapshot; it does not claim a released source commit or broader agent qualification.

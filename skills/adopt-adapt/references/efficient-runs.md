@@ -18,7 +18,7 @@ Keep concurrency bounded (normally four, or a provider's lower limit) within rat
 python -B "<skill-directory>/scripts/acquisition.py" RUN/run.json --jobs 4
 ```
 
-The plan proposes tasks and preserves the source/recipient matrix; it retrieves nothing and certifies no read. Mark `source.visibility` public/private/unknown from established identity/access evidence; unknown identity gets confirmation before hosted checks. Record actual provider-page reads with optional `intake.artifacts[].coverage.deepwiki`/`codewiki` rows citing full-text captures for replanning.
+The plan proposes tasks and preserves the source/recipient matrix; it retrieves nothing and certifies no read. Mark `source.visibility` public/private/unknown from established identity/access evidence; unknown identity gets confirmation before hosted checks. Record actual provider-page reads with `intake.artifacts[].coverage.deepwiki`/`codewiki` rows citing full-text captures for replanning; complete coverage of a public repository requires both checks ([completion](completion.md)).
 
 Fetch each confirmed canonical artifact/version once. Share its pinned captures and source-built map across recipients; retain all parent edges, aliases and source IDs. Inspect existing unread captures; never refetch automatically. Each registered subject needs its own evidence; identical stored bytes may be shared, never another recipient's claims.
 

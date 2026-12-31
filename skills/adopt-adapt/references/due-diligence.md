@@ -1,4 +1,4 @@
-<!-- Each check names its public source; per-donor evidence for the risk codes is archived in historical-findings.md section B. -->
+<!-- Each check names its public source; per-donor evidence for the risk codes is archived in historical-findings.md section B where an edition ships it. -->
 # Due-diligence block (repos and packages)
 
 Pin everything to the commit SHA you read. Record each line's command or URL. Name each artifact on its own. When a source bundles, wraps, ports or cites another tool, give each its own source, pin and licence; credit none with another's parts. A port or directory listing is not the original. Record a GitHub 404 as "not found or not visible to this account": GitHub answers 404, not 403, for private resources a caller cannot see. Never write "does not exist" from a 404.

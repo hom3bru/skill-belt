@@ -31,7 +31,7 @@ ROOT = Path(__file__).resolve().parents[1]
 CONFIG_NAME = "public-build.json"
 OVERLAY_DIR = "public-overlays"
 STAGING_NAME = ".public-build"
-FORMAT = "skill-belt-public-build-1"
+FORMAT = "westack-skills-public-build-1"
 # Generated content is never published; verify.py does not scan these directories either.
 GENERATED_DIRS = {".git", ".validation", "__pycache__"}
 GENERATED_SUFFIXES = (".pyc", ".pyo")
@@ -39,7 +39,7 @@ SHA256 = re.compile(r"[0-9a-f]{64}")
 
 
 def _load(name):
-    spec = importlib.util.spec_from_file_location("belt_" + name + "_for_build", Path(__file__).resolve().with_name(name + ".py"))
+    spec = importlib.util.spec_from_file_location("collection_" + name + "_for_build", Path(__file__).resolve().with_name(name + ".py"))
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -274,7 +274,8 @@ def stage_skill(name, source, entry, root, stage_root):
     staged = verify.source_files(stage)  # refuses links; matches what verify.py will scan
     if set(staged) != set(files):
         raise ValueError(name + ": staged files differ from the selected files")
-    verify.check_publication(staged, stage)
+    # Published paths, so a skill's own NOTICE.md or README.md is never taken for the root file.
+    verify.check_publication({"skills/" + name + "/" + relative: path for relative, path in staged.items()}, stage)
     verify.check_vocabulary(stage, name, root)
     report = dict(source_tree_sha256=source_digest, edition_tree_sha256=tree_digest(files), files=len(files),
                   excluded=len(excluded), overlays=sorted(entry.get("overlays", {})),

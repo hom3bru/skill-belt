@@ -7,7 +7,7 @@ The user names Frankenmine as the recipient of an improvement, or supplies its p
 
 ## Root and identity
 
-Resolve the root in this order: (1) a root the user supplies; (2) the `frankenmine` entry in `local-roots.json` beside this profile, when that private file is installed (dated tracked-source, build and mirror hints); (3) a sibling skill-belt checkout's `skills/frankenmine`; (4) otherwise ask the user. Hints are not a runtime detector or a claim of existence, authority or synchronization. At review time inspect the current `SKILL.md`, README if present, applicable AGENTS.md / CLAUDE.md and package rules. Snapshot the selected root, available Git identity, dirty files relied on and exact hashes. Report absent paths and unresolved identity as such. The outer launch repository does not make its application code the recipient.
+Resolve the root in this order: (1) a root the user supplies; (2) the `frankenmine` entry in `local-roots.json` beside this profile, when that private file is installed (dated tracked-source, build and mirror hints); (3) a sibling westack-skills checkout's `skills/frankenmine`; (4) otherwise ask the user. Hints are not a runtime detector or a claim of existence, authority or synchronization. At review time inspect the current `SKILL.md`, README if present, applicable AGENTS.md / CLAUDE.md and package rules. Snapshot the selected root, available Git identity, dirty files relied on and exact hashes. Report absent paths and unresolved identity as such. The outer launch repository does not make its application code the recipient.
 
 ## Receiving seams and scope
 

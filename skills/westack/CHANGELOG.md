@@ -9,7 +9,7 @@ Renamed from estack to westack; no behaviour change; evidence vocabulary v3.
   - Wire identifiers `estack-fingerprint-v1` (the patch fingerprint header), `estack-manifest-v1` and `estack-shape-v1`. Changing them would change every recorded `patch_id` and stored manifest, so records written before the rename would read as stale. `validate.py` carries a comment saying so.
   - Records: the twenty donor decisions, source qualification, build inputs, the artifact review, the continuation findings, every file under `tests/results/`, `tests/acceptance-results.json`, and the changelog entries below.
   - `package-manifest.json` describes the 0.2.0 release, not this package. It moved unchanged to `provenance/estack-0.2.0-package-manifest.json`.
-- Evidence vocabulary. `references/evidence-vocabulary.md` is replaced byte for byte by the skill-belt master, v3 (SHA-256 `bde4fc984f4455223956fd9f32f29f61a986ebc9213f5b800a20bf5583debbd2`, 4064 bytes). v3 differs from v2 only in its version label and in naming westack where v2 named estack.
+- Evidence vocabulary. `references/evidence-vocabulary.md` is replaced byte for byte by the shared master, v3 (SHA-256 `bde4fc984f4455223956fd9f32f29f61a986ebc9213f5b800a20bf5583debbd2`, 4064 bytes). v3 differs from v2 only in its version label and in naming westack where v2 named estack.
 - Rename record. `provenance/lineage.json`.
 - Guard. `tests/test_rename_guard.py` fails on any occurrence of the old name outside a listed keep rule, on the double prefix a careless find-and-replace produces, on stale keep entries and on any change to the older changelog entries. The suite has 206 cases (201 before).
 

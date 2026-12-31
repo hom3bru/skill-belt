@@ -21,9 +21,9 @@ SCRIPT = PACKAGE / "scripts" / "frankenmine.py"
 # Digest of the frozen package trees at 0cc3606; see frozen() below.
 FROZEN = ("evidence", "research", "tests/fixtures/schema-1.0", "schemas/run-1.0.schema.json",
           "references/evidence-vocabulary.md")
-# Public edition: canonical digest verified before projecting the 14 declared evidence exclusions
-# and the two historical research redactions; pin all remaining published frozen bytes exactly.
-FROZEN_DIGEST = ('a9e64b3427b444be206a301cd21316e5cad51905294b3aa834769e33e270812c', 22)
+# Public edition: canonical digest verified before projecting the 14 declared evidence exclusions,
+# the two historical research redactions and the shared v4 vocabulary; pin all remaining published frozen bytes exactly.
+FROZEN_DIGEST = ('1e91327e37fb8406f7e2651cb084292b03c767f63b23274fde5f64242f802f9d', 22)
 CONCRETE = ("Donor dedup mutates the caller's set in place; our ledger validates before mutating, "
             "so the state semantics conflict")
 DOMAIN_ONLY = ("Different domain", "Unrelated to the product's purpose",

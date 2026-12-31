@@ -4,7 +4,7 @@
 
 Most scripts read binaries from `~/.carrier-pigeon/host/config.json` when it exists, otherwise from PATH. The native-build launcher expects that existing configuration and retains the normal client authentication profile; it does not configure credentials or global settings.
 
-**0.9.2 qualification:** this audit added authored CLI, MCP and fake app-server regressions for session ownership, typed handoffs, launch overrides and failed delivery. It did not rerun a real-model live check. The results below remain evidence for their labeled earlier versions; they do not qualify the new release's provider or sandbox behavior. See [the Codex audit](../../references/codex-audit.md).
+**0.9.2 qualification:** this audit added authored CLI, MCP and fake app-server regressions for session ownership, typed handoffs, launch overrides and failed delivery. It did not rerun a real-model live check. Results below labeled 0.9.1 or earlier remain evidence for those versions; they do not qualify 0.9.2's provider or sandbox behavior. See [the Codex audit](../../references/codex-audit.md).
 
 The current lifecycle/recovery contract is in [reliable-tasks.md](../../references/reliable-tasks.md). Authored crash fixtures and provider trials are reported separately below.
 

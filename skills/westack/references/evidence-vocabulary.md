@@ -1,6 +1,6 @@
-# Evidence vocabulary (v3)
+# Evidence vocabulary (v4)
 
-adopt-adapt, Frankenmine and westack use these words with the same meaning. A skill's record format may spell a result differently (`pass` or `passed`); the meaning stays the same. Edit only the master copy in skill-belt `shared/`; each skill carries an identical copy.
+adopt-adapt, Frankenmine and westack use these words with the same meaning. A skill's record format may spell a result differently (`pass` or `passed`); the meaning stays the same. Edit only the master copy in westack-skills `shared/`; each skill carries an identical copy.
 
 ## Claim strength
 

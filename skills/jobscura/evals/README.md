@@ -13,5 +13,7 @@ claude plugin eval . --runs 1 --case "triggers-*"
 claude plugin eval . --json eval-results.json --threshold 0.8
 ```
 
-Results are written under `evals/results/`, which is ignored and never packaged. All people,
+Results are written under `evals/results/`, which is ignored and never packaged. The
+`--json` file is separate: it is not ignored, and packaging stops while it is in the
+Jobscura directory. All people,
 employers and figures in the prompts are fictional.

@@ -35,7 +35,7 @@ Optional video-to-UI guidance binds clip/frame hashes, timestamps/timebase, tran
 
 Merge the optional Palette log, relocate its section 8 pointer to the review record to meet word ceilings, and resolve personal values through the local user profile. Published text uses the user and configurable path placeholders. Privacy checks derive personal deny-list values locally and retain the forbidden private-repository guard for any owner. Approved word ceilings remain fixed. Formal behavioral and multi-host qualification remains incomplete.
 
-# adopt-adapt 3.0.0-grok-draft.r24.1 — source identity and visibility, unreleased
+# adopt-adapt 3.0.0-grok-draft.r24.1 — source identity and visibility, released in r24.2
 
 the user approved selective salvage of Claude's source-identity and GitHub-404 rules from commits 1e97955 and 5025f1f. Each bundled, wrapped, ported or cited tool receives its own source, pin and licence. GitHub 404 responses retain account-visibility uncertainty. The due-diligence page's existing applicability and limitation wording is tightened to keep the added rules within the approved instruction ceilings.
 
@@ -59,7 +59,7 @@ Wiring review now requires two cited proofs before assigning WIRED: normal activ
 
 Manual WIRED claims now expose separate activation and incoming-path citations per donor or recipient. A callable body or proposed invocation cannot stand in for activation; missing either proof caps the level at PRESENT. Template consolidation pays for the proof row while retaining collection scope, pair criteria, reopening decisions and ledger-before-verdict ordering.
 
-## Unreleased — Palette log (2026-11-05)
+## Palette log (2026-11-05), released in r24.2
 
 The owner asked that adopt-adapt leave a note in Palette, the owner's cross-project research library, for each source it assesses. Palette's uses table already serves as that per-project record. The §8 review-record sentence gains one link token, `([Palette](references/palette.md))`. The new `references/palette.md` holds the instructions:
 
@@ -177,13 +177,13 @@ The recipient skill westack (then called estack) was renamed because a separate 
 
 ## Earlier history
 
-Entries for r15 and earlier, back to the 2.x line, record private projects, machine paths and internal review notes and are not redistributed. Baseline lineage: adopt-adapt 2.11.0, adopt-adapt-v2 2.0.0 and the 3.0.0 proposal. This changelog does not import past verdicts or private research records into new assessments.
+Entries for r15 and earlier, back to the 2.x line, record private projects, machine paths and internal review notes and are not redistributed. Canonical entries between r24.7 and r37.1 are not included here either. Baseline lineage: adopt-adapt 2.11.0, adopt-adapt-v2 2.0.0 and the 3.0.0 proposal. This changelog does not import past verdicts or private research records into new assessments.
 
 ## Public edition
 
-This edition is generated from the r18 release by the collection's public build.
+This edition is generated from the r38 release by the collection's public build.
 
 - **Omitted by rule:** every profile file except `generic`, `coding-workflow`, `self`, `frankenmine` and `westack`, the profile-owned rules and alias files, the machine-root hints, the historical archive and `tests/test_private_profiles.py`. The shipped files are byte-identical to the release apart from the overlays below.
-- **Overlays:** this changelog; `evals/trigger-evals.json`, whose routing cases are rewritten against the public profiles with the same intent and expected routing logic. The canonical `SKILL.md` description is already recipient-neutral and needs no override.
+- **Overlays:** every file listed under adopt-adapt `overlays` in the collection's `public-build.json`, each with its reason. They include this changelog; `tests/test_westack_rename.py`, where one inherited comment is generalised and every executable line is unchanged; and `evals/trigger-evals.json`, whose routing cases are rewritten against the public profiles with the same intent and expected routing logic. The canonical `SKILL.md` description is already recipient-neutral and needs no override.
 - **Regenerated:** `release.json`, by the skill's own `python -B scripts/package.py manifest .`, so it hashes exactly the published files.
 - **Limits:** tests and package validation establish only their stated local scopes; no trigger accuracy, verdict quality, native host activation or general effectiveness claim follows.

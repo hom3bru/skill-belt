@@ -1,15 +1,33 @@
-# Skill Belt
+# Westack Skills
 
-Local release verification is described in [the verification guide](docs/verification.md).
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](#verification)
 [![Node.js 24](https://img.shields.io/badge/Node.js-24-5FA04E?logo=nodedotjs&logoColor=white)](#verification)
 
-Practical agent capabilities for engineering work, source research, collaboration, and source-grounded job searches and applications.
+Seven skills for AI coding agents such as Claude Code, Codex and Cursor. They cover engineering work, source research, collaboration between agents, and job searches. Each skill is a folder under `skills/`; its `SKILL.md` tells the agent how to do that kind of work.
 
-## Jobscura
+Built by **Matt Kolkin**, with agent-assisted research, implementation, adversarial review, and testing.
 
-[Start with Jobscura 0.5.0](skills/jobscura/SKILL.md) for a complete job-search and
-application toolkit. Its nine workflows cover [discovery](skills/jobscura/skills/opportunity-discovery/SKILL.md),
+The collection is named after one of its skills, [westack](skills/westack/SKILL.md), which handles engineering tasks. Until December 30, 2026 it was called Skill Belt; links to the old repository address still work.
+
+## Skills
+
+| Skill | Version | Purpose | Output |
+| --- | --- | --- | --- |
+| [westack](skills/westack/SKILL.md) | 0.3.1 | Investigate, design, build, repair, review, or verify an engineering task. | A scoped workflow, optional shared task record, and evidence-based outcome. |
+| [adopt-adapt](skills/adopt-adapt/SKILL.md) | 3.0.0-grok-draft.r38 | Find useful parts and patterns in any source for an existing recipient ([thesis and research](docs/adopt-adapt-thesis.md)). | An evidence-backed adopt, adapt, or discard decision and transfer plan. |
+| [Frankenmine](skills/frankenmine/SKILL.md) | 0.3.9 | Design a tool from useful mechanisms across sources. | Donor research, architecture alternatives, component contracts, and an implementation and evaluation plan. |
+| [Carrier Pigeon](skills/carrier-pigeon/SKILL.md) | 0.15.1 | Exchange local agent messages, or have native Claude and Codex automatically build, cross-review, fix and integrate a coding task. Its four [sub-skills](skills/carrier-pigeon/skills/) support explicit research, audit, design and build protocols. | Threaded replies and receipts, or a locally integrated change. See [what has been tested](skills/carrier-pigeon/tests/live/README.md). |
+| [Jobscura](skills/jobscura/SKILL.md) | 0.5.0 | Run a source-grounded job search, from finding roles to negotiating an offer. | Tracked roles, fit assessments, reviewed application packets, interview preparation and offer comparisons. |
+| [Rule Or Reason](skills/rule-or-reason/SKILL.md) | 0.2.0 | Identify opportunities to replace LLM workflow decisions with explicit algorithms, then construct and evaluate authorized candidates. | A scoped conversion decision, applicability boundary, counterexamples and evaluation evidence; partial conversion and retained reasoning are valid outcomes. |
+| [deep-dive](skills/deep-dive/SKILL.md) | 0.1.0 | Survey tools, papers and prior art with coverage and recency checks. | A source-grounded report, [deeper follow-up](skills/deep-dive/skills/deeper-dive/SKILL.md) and [adversarial review](skills/deep-dive/skills/check-work/SKILL.md). |
+
+Each skill works on its own, with one exception: deep-dive's adversarial review sends the report through Carrier Pigeon, so it needs both. Loading a skill does not install a daemon, grant permissions, or authorize implementation or publication.
+
+[Provenance](docs/provenance.md) records the source of each edition, what was left out and what was changed for publication.
+
+### Jobscura workflows
+
+Jobscura has nine workflows: [discovery](skills/jobscura/skills/opportunity-discovery/SKILL.md),
 [intake and fit assessment](skills/jobscura/skills/application-intake/SKILL.md),
 [tracking and deadlines](skills/jobscura/skills/application-tracking/SKILL.md),
 [application history](skills/jobscura/skills/application-history/SKILL.md),
@@ -29,34 +47,18 @@ your own context explicitly. Keep the real context outside Git and the installed
 toolkit; `JOBSCURA_CONTEXT_FILE` holds only its local path. Credentials stay in
 separate secret storage. Jobscura does not install a background scheduler.
 
-## Skills
-
-| Skill | Purpose | Output |
-| --- | --- | --- |
-| [adopt-adapt](skills/adopt-adapt/SKILL.md) | Find useful parts and patterns in any source for an existing recipient ([thesis and research](docs/adopt-adapt-thesis.md)). | An evidence-backed adopt, adapt, or discard decision and transfer plan. |
-| [Frankenmine](skills/frankenmine/SKILL.md) | Design a tool from useful mechanisms across sources. | Donor research, architecture alternatives, component contracts, and an implementation and evaluation plan. |
-| [westack](skills/westack/SKILL.md) | Investigate, design, build, repair, review, or verify an engineering task. | A scoped workflow, optional shared task record, and evidence-based outcome. |
-| [Carrier Pigeon](skills/carrier-pigeon/SKILL.md) | Exchange local agent messages, or have native Claude and Codex automatically build, cross-review, fix and integrate a coding task. Its four [sub-skills](skills/carrier-pigeon/skills/) also support explicit research, audit, design and build protocols. | Threaded replies and receipts; one automatic native build completed planning, both authors, genuine cross-review repair, re-review and guarded local integration. See [qualification limits](skills/carrier-pigeon/tests/live/README.md). |
-| [Jobscura](skills/jobscura/SKILL.md) | A full-cycle, source-grounded job-search toolkit with [loadable private user context](skills/jobscura/context/README.md) and deterministic offline helpers. | [Discovery](skills/jobscura/skills/opportunity-discovery/SKILL.md), [intake](skills/jobscura/skills/application-intake/SKILL.md), [tracking](skills/jobscura/skills/application-tracking/SKILL.md), [history](skills/jobscura/skills/application-history/SKILL.md), [writing](skills/jobscura/skills/application-writing/SKILL.md), [reviewed packets](skills/jobscura/skills/application-packet/SKILL.md), [outreach](skills/jobscura/skills/networking-outreach/SKILL.md), [interview preparation](skills/jobscura/skills/interview-preparation/SKILL.md), and [offers](skills/jobscura/skills/offer-negotiation/SKILL.md). |
-| [Rule Or Reason](skills/rule-or-reason/SKILL.md) | Identify opportunities to replace LLM workflow decisions with explicit algorithms, then construct and evaluate authorized candidates. | A scoped conversion decision, applicability boundary, counterexamples and evaluation evidence; partial conversion and retained reasoning are valid outcomes. |
-| [deep-dive](skills/deep-dive/SKILL.md) | Survey tools, papers and prior art with coverage and recency checks. | A source-grounded report, [deeper follow-up](skills/deep-dive/skills/deeper-dive/SKILL.md) and [adversarial review](skills/deep-dive/skills/check-work/SKILL.md). |
+### Carrier Pigeon identity
 
 Carrier Pigeon uses a configurable generic `user` identity. Read its
 [compatibility guide](skills/carrier-pigeon/references/identity.md) before selecting
 an existing mailbox; existing messages, signing keys and approval semantics are
 preserved through explicit private configuration.
 
-westack (then called estack) was renamed in 0.3.1, with no change in behaviour.
-
-The current public editions are adopt-adapt `3.0.0-grok-draft.r38` and Frankenmine `0.3.9`. The [adopt-adapt](docs/provenance.md#adopt-adapt-r38) and [Frankenmine](docs/provenance.md#frankenmine-039) source pins and privacy adaptations preserve the distinction between package/helper checks and agent qualification.
-
-Each skill works independently. Loading a skill does not install a daemon, grant permissions, or authorize implementation or publication.
-
 ## Quick start
 
 ```sh
 git clone <repository-url>
-cd skill-belt
+cd westack-skills
 ```
 
 Open the repository in your agent host, then explicitly load the relevant `SKILL.md`:
@@ -66,14 +68,6 @@ Read skills/adopt-adapt/SKILL.md and use it to assess this repository
 for my existing project. Identify transferable mechanisms and recommend
 what to adopt, adapt, or discard.
 ```
-
-## Local user profile
-
-Create `~/.claude/skill-belt-profile.json` outside repositories using the keys in
-[the example](skill-belt-profile.example.json). Skills resolve personal paths
-through their profile reference. See the [shared profile guide](shared/user-profile.md).
-The collection checks configured name, handle and path values during builds and verification.
-Without a local profile, CI retains generic privacy checks and reports the profile scan as unconfigured.
 
 ## Installation
 
@@ -85,7 +79,17 @@ To make a skill available in another project, copy its **entire directory** from
 | Claude Code | `.claude/skills/<name>` |
 | Cursor | `.cursor/skills/<name>` |
 
-Discovery and invocation depend on the host; see each skill's host notes. Explicitly reading a skill's `SKILL.md` is also supported as a manual invocation.
+Discovery and invocation depend on the host; some skills include host notes. Explicitly reading a skill's `SKILL.md` is also supported as a manual invocation.
+
+## Local user profile
+
+Create `~/.claude/westack-skills-profile.json` outside repositories using the keys in
+[the example](westack-skills-profile.example.json). Every skill except westack and
+Carrier Pigeon resolves personal paths through its profile reference. See the
+[shared profile guide](shared/user-profile.md).
+If you have this file under its old name, `skill-belt-profile.json`, rename it when you update your skills.
+The collection checks configured name, handle and path values during builds and verification.
+Without a local profile, CI retains generic privacy checks and reports the profile scan as unconfigured.
 
 ## Usage
 
@@ -133,7 +137,7 @@ Rule Or Reason uses the recipient's existing language and tools. Its optional Py
 Requirements for the full verification suite:
 
 - Python 3.10+.
-- Node.js 24 for westack's authored JavaScript test fixtures.
+- Node.js 24 for the Carrier Pigeon and deep-dive suites and westack's JavaScript test fixtures.
 - No third-party Python packages; helpers and verification scripts use the standard library.
 
 Run from the repository root:
@@ -142,7 +146,7 @@ Run from the repository root:
 python -B scripts/verify.py
 ```
 
-The verifier checks repository structure, local links, and byte manifests, then runs the collection tests and all six skill suites. Raw results are written to a temporary directory; use `--output <new-directory>` to choose a new output directory. [GitHub Actions](.github/workflows/verify.yml) runs the same command on Linux and Windows.
+The verifier checks repository structure, local links, and byte manifests, then runs the collection tests and all seven skill suites. Raw results are written to a temporary directory; use `--output <new-directory>` to choose a new output directory. [GitHub Actions](.github/workflows/verify.yml) runs the same command on Linux and Windows. The [verification guide](docs/verification.md) explains what a pass does and does not show.
 
 On Windows, only `test_research.ResearchTests.test_linked_source_entry_is_rejected` may be skipped when its reason is `symlink creation unavailable`; this is reported as `passed-with-platform-limitation`. Linux must run it. Other skips, empty suites, and failures are rejected.
 
@@ -154,4 +158,4 @@ These skills are experimental. Tests cover helper behavior, contracts, malformed
 
 No open-source license is granted. Existing ownership and third-party rights are preserved; see [NOTICE](NOTICE.md).
 
-Source studies and prior art are documented with each skill. No third-party donor runtime is bundled. [Provenance](docs/provenance.md) and the skill manifests record the distributed snapshots and their published-byte identities.
+Source studies and prior art are documented with the skills, except deep-dive, whose source record is not included here. No third-party donor runtime is bundled. [Provenance](docs/provenance.md) and the skill manifests record the distributed snapshots and their published-byte identities.

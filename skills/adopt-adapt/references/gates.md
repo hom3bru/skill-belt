@@ -19,7 +19,7 @@ python -B "<skill-directory>/scripts/aa.py" queue-extend RUN/run.json NEXT_RUN -
 
 ## Intake nodes
 
-`intake.json` binds `inputs_sha256` to the canonical input manifest and contains one `artifacts` node per source ID. The initializer seeds all fields. Complete coverage needs closed discovery, accounted background research, sufficient captured scope and every registered pair READY.
+`intake.json` binds `inputs_sha256` to the canonical input manifest and contains one `artifacts` node per source ID. The initializer seeds all fields. Complete coverage needs closed discovery, accounted background research, sufficient captured scope, both wiki checks for each public repository ([completion](completion.md)) and every registered pair READY.
 
 - `coverage` maps roles to `{state, surface, evidence, note}`. State is `read|not-applicable|unknown`; surface is `full-text|selected-source|abstract|metadata|media`. Read/NA rows cite read same-source captures. All sources need actual body evidence; repository roles are `map,entrypoint,callers,configuration,tests`, paper roles `method,results,limitations`. Explain scoped NA; unknowns remain visible. Abstract/metadata alone cannot establish a paper's method/results/limits, nor can error, empty or login stubs establish a body read. Unread scope may support INCONCLUSIVE, not a completed transfer or negative finding.
 - `links[]`: `{url,resolved,source,classification,evidence,reason}`. Source is a queued ID or null; classification `research|non-research`. URLs extracted from read text/HTML/Markdown captures must be accounted for. Relative links use the capture's HTTP origin or source locator. Research edges need matching source identities and their recipient pairs; changed original/final identities additionally cite `resolution_evidence` containing both URLs. Navigation exclusions need reasons. Keep all parent edges and aliases.
@@ -30,7 +30,7 @@ The parser checks links in supplied read text captures and the declared graph. I
 
 ## Keep uncertain-value experiments open
 
-Every READY v2 `decision` adds:
+Every READY schema-2 or schema-3 `decision` adds:
 
 ```json
 {

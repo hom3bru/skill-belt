@@ -3,6 +3,7 @@ import hashlib
 import importlib.util
 import json
 import os
+import re
 from pathlib import Path
 import tempfile
 import unittest
@@ -12,7 +13,7 @@ SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
 
 
 def load(name):
-    spec = importlib.util.spec_from_file_location("belt_" + name.replace("-", "_"), SCRIPTS / (name + ".py"))
+    spec = importlib.util.spec_from_file_location("collection_" + name.replace("-", "_"), SCRIPTS / (name + ".py"))
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -43,7 +44,7 @@ class PublishedFixture:
     """A throwaway collection root that verify.structure() accepts, with verify.ROOT pointed at it."""
 
     def __enter__(self):
-        self.temp = tempfile.TemporaryDirectory(prefix="skill-belt-publication-test-")
+        self.temp = tempfile.TemporaryDirectory(prefix="westack-skills-publication-test-")
         self.root = Path(self.temp.name)
         self.previous = verify.ROOT
         verify.ROOT = self.root
@@ -170,7 +171,7 @@ class VocabularyRuleTests(unittest.TestCase):
     LINK = "[evidence vocabulary]({target})\n"
 
     def setUp(self):
-        self.temp = tempfile.TemporaryDirectory(prefix="skill-belt-vocabulary-test-")
+        self.temp = tempfile.TemporaryDirectory(prefix="westack-skills-vocabulary-test-")
         self.root = Path(self.temp.name)
         (self.root / "shared").mkdir()
         (self.root / "shared/evidence-vocabulary.md").write_bytes(VOCABULARY)
@@ -243,7 +244,7 @@ class StaleNameTests(unittest.TestCase):
     """No published file or path may use the pre-rename name outside a named, numbered allowlist."""
 
     def setUp(self):
-        self.temp = tempfile.TemporaryDirectory(prefix="skill-belt-stale-name-test-")
+        self.temp = tempfile.TemporaryDirectory(prefix="westack-skills-stale-name-test-")
         self.root = Path(self.temp.name)
 
     def tearDown(self):
@@ -369,7 +370,7 @@ class StaleNameTests(unittest.TestCase):
 class ManifestVersionTests(unittest.TestCase):
     def setUp(self):
         self.manifest = load("generate_manifest")
-        self.temp = tempfile.TemporaryDirectory(prefix="skill-belt-version-test-")
+        self.temp = tempfile.TemporaryDirectory(prefix="westack-skills-version-test-")
         self.skill = Path(self.temp.name)
 
     def tearDown(self):
@@ -407,14 +408,83 @@ class ManifestVersionTests(unittest.TestCase):
             self.manifest.skill_version(self.skill)
 
 
+class PublishedVersionTests(unittest.TestCase):
+    """The versions the public pages state are the versions skills-manifest.json records."""
+
+    ROOT = SCRIPTS.parent
+
+    def setUp(self):
+        manifest = json.loads((self.ROOT / "skills-manifest.json").read_text(encoding="utf-8"))
+        self.versions = {skill["name"]: skill["version"] for skill in manifest["skills"]}
+
+    def readme_versions(self, text):
+        return dict(re.findall(r"^\| \[[^\]]+\]\(skills/([a-z-]+)/SKILL\.md\) \| ([^ |]+) \|", text, re.M))
+
+    def provenance_versions(self, text):
+        section = text.split("## Current editions", 1)[1].split("\n## ", 1)[0]
+        rows = re.findall(r"^\| ([A-Za-z -]+) \| ([^ |]*\d[^ |]*) \|", section, re.M)
+        return {name.lower().replace(" ", "-"): version for name, version in rows}
+
+    def test_readme_table_matches_the_manifest(self):
+        text = (self.ROOT / "README.md").read_text(encoding="utf-8")
+        self.assertEqual(self.readme_versions(text), self.versions)
+
+    def test_provenance_table_matches_the_manifest(self):
+        text = (self.ROOT / "docs/provenance.md").read_text(encoding="utf-8")
+        self.assertEqual(self.provenance_versions(text), self.versions)
+
+    def test_a_stale_or_missing_row_is_noticed(self):
+        for page, read in (("README.md", self.readme_versions), ("docs/provenance.md", self.provenance_versions)):
+            text = (self.ROOT / page).read_text(encoding="utf-8")
+            stale = text.replace("| %s |" % self.versions["jobscura"], "| 0.0.1 |", 1)
+            missing = "\n".join(line for line in text.split("\n") if not re.match(r"\| \[?Jobscura", line))
+            for broken in (stale, missing):
+                with self.subTest(page=page):
+                    self.assertNotEqual(broken, text)
+                    self.assertNotEqual(read(broken), self.versions)
+
+
+class OldCollectionNameTests(unittest.TestCase):
+    """The collection's name before December 30, 2026 stays only where it is needed, a fixed number of times."""
+
+    ROOT = SCRIPTS.parent
+    OLD = re.compile("skill" + r"[\s_-]*" + "belt", re.I)
+    KEPT = {"README.md": 2,  # says what the collection was called, and which settings file to rename
+            "scripts/user_profile.py": 1,  # still reads and still rejects the settings file under its old name
+            "skills/adopt-adapt/tests/test_r16b.py": 1,  # the same fallback
+            "public-overlays/adopt-adapt/tests/test_r16b.py": 1}
+
+    def mentions(self, files):
+        found = {}
+        for relative, path in files.items():
+            count = len(self.OLD.findall(relative)) + len(self.OLD.findall(Path(path).read_text(encoding="utf-8")))
+            if count:
+                found[relative] = count
+        return found
+
+    def test_old_name_is_gone_except_where_it_is_needed(self):
+        self.assertEqual(self.mentions(verify.source_files(self.ROOT)), self.KEPT)
+
+    def test_each_spelling_is_noticed_in_text_and_paths(self):
+        with tempfile.TemporaryDirectory(prefix="westack-skills-old-name-test-") as folder:
+            page = Path(folder) / "page.md"
+            for name in (a + b for a, b in (("Skill ", "Belt"), ("skill-", "belt"), ("SKILL_", "BELT"), ("Skill", "Belt"), ("Skill\n", "Belt"))):
+                with self.subTest(name=name):
+                    page.write_text("See the " + name + " page.\n", encoding="utf-8")
+                    self.assertEqual(self.mentions({"page.md": page}), {"page.md": 1})
+            page.write_text("Westack Skills\n", encoding="utf-8")
+            self.assertEqual(self.mentions({"page.md": page}), {})
+            self.assertEqual(self.mentions({"skill" + "-belt.md": page}), {"skill" + "-belt.md": 1})
+
+
 class BuildTests(unittest.TestCase):
     """The public build stages, checks and only then replaces a skill."""
 
     def setUp(self):
         self.build = load("build_public")
-        self.temp = tempfile.TemporaryDirectory(prefix="skill-belt-build-test-")
+        self.temp = tempfile.TemporaryDirectory(prefix="westack-skills-build-test-")
         base = Path(self.temp.name)
-        self.root = base / "belt"
+        self.root = base / "collection"
         self.outside = base / "outside"
         self.canonical = base / "canonical" / "frankenmine"
         (self.root / "shared").mkdir(parents=True)
@@ -437,7 +507,7 @@ class BuildTests(unittest.TestCase):
         overlay = self.root / "public-overlays/frankenmine/notes.md"
         overlay.parent.mkdir(parents=True)
         overlay.write_bytes(b"Public notes.\n")
-        self.config = dict(format="skill-belt-public-build-1", skills=dict(frankenmine=dict(
+        self.config = dict(format="westack-skills-public-build-1", skills=dict(frankenmine=dict(
             exclude=["private/**", "!private/fixture.json"],
             overlays={"notes.md": dict(base_sha256=sha256(self.canonical / "notes.md"), reason="test redaction")})))
         self.write_config()
@@ -461,7 +531,7 @@ class BuildTests(unittest.TestCase):
 
     def test_profile_leak_blocks_both_build_modes_before_replacement(self):
         home = self.outside / "home"
-        profile = home / ".claude/skill-belt-profile.json"
+        profile = home / ".claude/westack-skills-profile.json"
         profile.parent.mkdir(parents=True)
         profile.write_text(json.dumps(dict(user_name="SyntheticOwner")), encoding="utf-8")
         entrypoint = self.canonical / "SKILL.md"
@@ -471,6 +541,21 @@ class BuildTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "Local profile deny-list match"):
                     self.build.build({"frankenmine": self.canonical}, root=self.root, check=check_only)
                 self.assert_public_copy_unchanged()
+
+    def test_root_credit_line_is_still_a_leak_in_a_skill_file(self):
+        home = self.outside / "home"
+        profile = home / ".claude/westack-skills-profile.json"
+        profile.parent.mkdir(parents=True)
+        profile.write_text(json.dumps(dict(user_name="Mira")), encoding="utf-8")
+        credits = {"NOTICE.md": b"Copyright (c) 2026 Mira Quill. All rights reserved in the original material.\n",
+                   "README.md": b"Built by **Mira Quill**, with agent-assisted research.\n"}
+        for relative, line in credits.items():
+            with self.subTest(file=relative), patch.object(Path, "home", return_value=home):
+                (self.canonical / relative).write_bytes(line)
+                with self.assertRaisesRegex(ValueError, "Local profile deny-list match"):
+                    self.run_build()
+                self.assert_public_copy_unchanged()
+                (self.canonical / relative).unlink()
 
     def test_excluded_file_is_absent_from_output(self):
         report = self.run_build()

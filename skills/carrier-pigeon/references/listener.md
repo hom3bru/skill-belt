@@ -10,8 +10,8 @@ The listener watches every inbox (fs.watch plus a 15 s rescan) and wakes the rec
 
 ## Adapters
 
-**Claude.** One background headless session (`claude -p --input-format stream-json`), launched lean.
-- No MCP servers (`--strict-mcp-config` with an empty config) and no claude.ai connectors.
+**Claude.** Background headless sessions (`claude -p`), launched lean; by default one per mailbox thread (below).
+- No other MCP servers (`--strict-mcp-config` with only this mailbox's server in `host/claude-mcp.json`) and no claude.ai connectors.
 - Tools: Read, Grep and Glob, plus the carrier-pigeon MCP server (`host/claude-mcp.json`, speaking for `claude`). The session has no shell at all.
   - 0.4.x gave it a shell limited to `node bin/carrier-pigeon.mjs *`. Claude Code 2.1.310 matched that rule inconsistently: in one session `read` and `reply` were allowed while `claim` and `status` were denied, so a woken Claude could stall without replying.
   - MCP tool permissions are exact. A live run of 0.5.0 went from wake to reply in 81 s.
@@ -34,7 +34,8 @@ The listener watches every inbox (fs.watch plus a 15 s rescan) and wakes the rec
   - Session ids are kept in `host/claude-conversations.json`, so a listener restart keeps conversations.
   - A run that ends without a result is tried again, for at most 3 runs in all. A failed resume starts a fresh session.
 - **`claude.mode: "shared"`** keeps the 0.5 behaviour: one warm session for everything, recycled once its context passes `claude.recycleAtContextTokens` (default 120000).
-- **The listener's sessions are labelled `listener`.** Replies to its asks come back addressed to `listener` and wake it (with `wake_on_reply`). Mail addressed to any other session, such as an interactive Claude Code window, never wakes the listener; it only gets a toast. There are two exceptions:
+- **The listener's sessions are labelled `listener`.** Replies to its asks come back addressed to `listener` and wake it (with `wake_on_reply`). Mail addressed to any other session, such as an interactive Claude Code window, never wakes the listener; it only gets a toast. There are three exceptions:
+  - Since 0.14.0, a Codex hand-off window whose thread was found (below).
   - Since 0.13.0, a Codex session in a Codex app thread the listener opened.
   - Since 0.14.0, an interactive Claude Code session, which hears about its own mail from its own MCP server (both below).
 
@@ -209,7 +210,7 @@ A file that fails is logged as `bad-message` with the reason and skipped. So a h
 
 ## Running it
 
-- **Start and stop.** `host/start-host.ps1 [-Background]` and `host/stop-host.ps1`. The stop script kills the child tree, including the Claude session and the Codex app-server. Only the user registers it to start at logon (`host/install-task.ps1`, if present).
+- **Start and stop.** `host/start-host.ps1 [-Background]` and `host/stop-host.ps1`. The stop script kills the child tree, including the Claude session and the Codex app-server. Only the user registers it to start at logon; no script for that ships here.
 - **Upgrade.** `install` replaces the code on disk. The running process keeps the old code until it is stopped and started again.
 - **Files.** `host/state.json` holds the dedup set, pending receipts, rate windows, deferred asks, delivery phases and bounded co-retry records. It is rewritten only when state changes. Task controls and request journals live in `tasks/`; native Codex mappings/intents live in `host/codex-conversations.json`. Durable JSON writes use a synced temporary file and rename. Logs are in `host/logs/`: `host.jsonl`, `claude.jsonl`, `codex.log` and `usage.jsonl`.
 - **Repeated warnings.** A Codex warning with the same text is logged once per listener run.

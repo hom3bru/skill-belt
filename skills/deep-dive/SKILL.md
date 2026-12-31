@@ -42,7 +42,7 @@ Which source categories to plan and how to check each: [coverage](references/cov
 
 ## Steps
 
-1. **Start from what is known.** Use the palette skill (`palette check`, `palette find`) and look in `<research_root>/` for earlier work on the topic. Extend it rather than redo it, and say what you reused.
+1. **Start from what is known.** If the separate Palette library is installed (it is not part of this collection), check it first (`palette check`, `palette find`), and look in `<research_root>/` for earlier work on the topic. Extend it rather than redo it, and say what you reused.
 2. **Frame and plan.** Before the first search, write into `log.md`:
    - the problem, the decision, the window, the research questions, the criteria and the planned coverage categories;
    - what finding would change the answer, and a stop rule (for example, N queries in a row with no new candidate);
@@ -57,7 +57,7 @@ Which source categories to plan and how to check each: [coverage](references/cov
    - a doubt pass: the best case against it, the best case for it, the deciding evidence, and whether the rank survives.
 5. **Community sweep and hands-on** where they apply (standards 7 and 9).
 6. **Write `REPORT.md`** in the [report layout](references/report.md), including the **coverage map**: every planned category as searched, partly searched, not searched (why) or blocked (what was tried), plus branches seen but not followed. deeper-dive works from it.
-7. **Save and read back.** Save to `<research_root>/<YYYY-MM-DD>-<topic-slug>/`: REPORT.md, log.md and sources/ (the originals relied on). Write `manifest.json` with each file's bytes and sha256, read the saved files back, and give their full paths. Save the sources relied on to Palette with why, and record each use against the project with `palette log-use <item> --project <slug> --purpose cited --artifact <report path#section> --decision "<one line>"`.
+7. **Save and read back.** Save to `<research_root>/<YYYY-MM-DD>-<topic-slug>/`: REPORT.md, log.md and sources/ (the originals relied on). Write `manifest.json` with each file's bytes and sha256, read the saved files back, and give their full paths. If Palette is installed, save the sources relied on to it with why, and record each use against the project with `palette log-use <item> --project <slug> --purpose cited --artifact <report path#section> --decision "<one line>"`.
 8. **Check work.** Run the [check-work](skills/check-work/SKILL.md) sub-skill: a different model attacks the report through Carrier Pigeon and makes its own counter-recommendations, then you triage every finding in the report. Skip it only when the user says so or the dive is small and low-stakes, and say so.
 
 ## Traps
